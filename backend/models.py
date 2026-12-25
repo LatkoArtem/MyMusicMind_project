@@ -64,6 +64,7 @@ class Rating(db.Model):
     type = db.Column(db.String(16), nullable=False)
     artist = db.Column(db.Text, nullable=False)
     total_score = db.Column(db.SmallInteger, nullable=False)
-    scores = db.Column(ARRAY(db.SmallInteger), nullable=False, default=[])
+    # PostgreSQL keeps an array, SQLite (local runs and tests) keeps JSON
+    scores = db.Column(ARRAY(db.SmallInteger).with_variant(db.JSON(), "sqlite"), nullable=False, default=[])
     cover_url = db.Column(db.String, nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
