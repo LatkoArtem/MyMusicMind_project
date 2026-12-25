@@ -22,7 +22,8 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 if PRODUCTION and not SECRET_KEY:
     raise RuntimeError("Set SECRET_KEY: production must not start with a key that changes on every restart.")
 
-app = Flask(__name__, static_folder=Path(__file__).parents[1] / "frontend" / "build")
+HERE = Path(__file__).resolve().parent
+app = Flask(__name__, static_folder=HERE.parent / "frontend" / "build", instance_path=str(HERE / "instance"))
 app.config.update(
     SECRET_KEY=SECRET_KEY or secrets.token_hex(32),
     # Hosting services still hand out postgres://, SQLAlchemy only knows postgresql://

@@ -118,6 +118,10 @@ def test_tags_follow_the_numbers():
     ]
 
 
+def test_equal_tracks_are_one_group():
+    assert [t["cluster"] for t in analyze_tracks(np.array([CALM] * 4))] == [0, 0, 0, 0]
+
+
 def test_librosa_reads_a_real_sound(tmp_path):
     seconds = np.arange(22050 * 3) / 22050
     soundfile.write(tmp_path / "a4.wav", 0.5 * np.sin(2 * np.pi * 440 * seconds), 22050)

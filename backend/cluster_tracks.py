@@ -160,7 +160,7 @@ def choose_num_clusters(X):
 
     logging.info(f"Silhouette scores: {scores}")
     logging.info(f"Best k = {best_k} with score = {best_score:.3f}")
-    return best_k
+    return best_k or 1  # однакові треки не діляться на групи
 
 
 def analyze_tracks(features_list):
