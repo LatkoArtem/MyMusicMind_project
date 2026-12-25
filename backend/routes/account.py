@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, current_app, jsonify, redirect, request, session
 
+import demo
 import spotify
 from models import User, db
 
@@ -80,7 +81,7 @@ def profile():
             from_spotify = reply.json()
 
     return jsonify(from_spotify | {
-        "id": user.id, "email": user.email, "language": user.language, "viewMode": user.view_mode})
+        "id": user.id, "email": user.email, "language": user.language, "viewMode": user.view_mode, "demo": demo.ENABLED})
 
 
 @bp.route("/profile/settings", methods=["POST"])

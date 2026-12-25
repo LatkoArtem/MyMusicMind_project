@@ -8,6 +8,7 @@ import numpy as np
 from flask import Blueprint, jsonify
 from sqlalchemy.exc import IntegrityError
 
+import demo
 import spotify
 from calculate_consistency_score import calculate_consistency_score, calculate_mean_feature_vector
 from cluster_tracks import analyze_tracks
@@ -43,6 +44,8 @@ def saved(key, item_id):
 
 
 def track_features(track):
+    if demo.ENABLED:
+        return demo.features(track["id"])
     path = download_audio(track["name"], track["artists"][0]["name"])
     if not path:
         return None

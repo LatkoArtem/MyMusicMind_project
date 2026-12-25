@@ -6,11 +6,12 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, session
 from flask_session import Session
 
 load_dotenv()
 
+import demo
 from models import db
 from routes import account, analysis, artists, library, lyrics, ratings, trends
 
@@ -25,7 +26,7 @@ app = Flask(__name__, static_folder=Path(__file__).parents[1] / "frontend" / "bu
 app.config.update(
     SECRET_KEY=SECRET_KEY or secrets.token_hex(32),
     # Hosting services still hand out postgres://, SQLAlchemy only knows postgresql://
-    SQLALCHEMY_DATABASE_URI=(os.getenv("DATABASE_URL") or "sqlite:///mymusicmind.db").replace("postgres://", "postgresql://", 1),
+    SQLALCHEMY_DATABASE_URI=(os.getenv("DATABASE_URL") or f"sqlite:///{'demo' if demo.ENABLED else 'mymusicmind'}.db").replace("postgres://", "postgresql://", 1),
     SESSION_TYPE="sqlalchemy",
     SESSION_SQLALCHEMY=db,
     SESSION_PERMANENT=False,
@@ -42,12 +43,21 @@ for module in (account, library, lyrics, analysis, artists, ratings, trends):
 
 with app.app_context():
     db.create_all()
+    if demo.ENABLED:
+        app.logger.warning("No Spotify keys: demo mode with an invented library. See backend/.env.example")
+        demo.add_listener()
 
 
 @app.errorhandler(requests.RequestException)
 def service_is_silent(error):
     app.logger.error("Outside service failed: %s", type(error).__name__)
     return jsonify({"error": "An outside service did not answer. Try again later."}), 502
+
+
+@app.before_request
+def open_the_demo():
+    if demo.ENABLED and "user_id" not in session:
+        session["user_id"], session["access_token"] = demo.add_listener(), "demo"
 
 
 @app.before_request
