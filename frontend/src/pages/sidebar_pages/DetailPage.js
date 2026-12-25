@@ -53,7 +53,7 @@ const DetailPage = () => {
     const fetchAllData = async () => {
       try {
         resetState();
-        const detailsRes = await axios.get(`https://mymusicmind-9gke.onrender.com/${type}/${id}`, {
+        const detailsRes = await axios.get(`/${type}/${id}`, {
           withCredentials: true,
           signal: controller.signal,
         });
@@ -63,7 +63,7 @@ const DetailPage = () => {
         let tracksRes;
 
         if (type === "albums") {
-          tracksRes = await axios.get(`https://mymusicmind-9gke.onrender.com/${type}/${id}/tracks`, {
+          tracksRes = await axios.get(`/${type}/${id}/tracks`, {
             withCredentials: true,
             signal: controller.signal,
           });
@@ -72,7 +72,7 @@ const DetailPage = () => {
           setItems(albumTracks);
 
           setIsAnalyzing(true);
-          const analysisRes = await axios.get(`https://mymusicmind-9gke.onrender.com/analyze_album/${id}`, {
+          const analysisRes = await axios.get(`/analyze_album/${id}`, {
             withCredentials: true,
             signal: controller.signal,
           });
@@ -84,7 +84,7 @@ const DetailPage = () => {
           setTrackClusters(analysisRes.data.track_clusters || []);
           setIsAnalyzing(false);
         } else if (type === "playlists") {
-          tracksRes = await axios.get(`https://mymusicmind-9gke.onrender.com/${type}/${id}/tracks`, {
+          tracksRes = await axios.get(`/${type}/${id}/tracks`, {
             withCredentials: true,
             signal: controller.signal,
           });
@@ -96,7 +96,7 @@ const DetailPage = () => {
           setItems(playlistTracks);
 
           setIsAnalyzing(true);
-          const analysisRes = await axios.get(`https://mymusicmind-9gke.onrender.com/analyze_playlist/${id}`, {
+          const analysisRes = await axios.get(`/analyze_playlist/${id}`, {
             withCredentials: true,
             signal: controller.signal,
           });
@@ -108,31 +108,27 @@ const DetailPage = () => {
           setTrackClusters(analysisRes.data.track_clusters || []);
           setIsAnalyzing(false);
         } else if (type === "artists") {
-          tracksRes = await axios.get(`https://mymusicmind-9gke.onrender.com/${type}/${id}/top-tracks`, {
+          tracksRes = await axios.get(`/${type}/${id}/top-tracks`, {
             withCredentials: true,
             signal: controller.signal,
           });
           if (!isMounted) return;
           setItems(tracksRes.data.tracks);
 
-          const similarRes = await axios.get(
-            `https://mymusicmind-9gke.onrender.com/similar_artists/${detailsRes.data.name}`,
-            {
-              withCredentials: true,
-              signal: controller.signal,
-            }
-          );
+          const similarRes = await axios
+            .get(`/similar_artists/${encodeURIComponent(detailsRes.data.name)}`, { signal: controller.signal })
+            .catch(() => ({ data: [] }));
           if (!isMounted) return;
           setSimilarArtists(Array.isArray(similarRes.data) ? similarRes.data : []);
         } else if (type === "podcasts") {
-          const detailsResPodcast = await axios.get(`https://mymusicmind-9gke.onrender.com/podcasts/${id}`, {
+          const detailsResPodcast = await axios.get(`/podcasts/${id}`, {
             withCredentials: true,
             signal: controller.signal,
           });
           if (!isMounted) return;
           const podcastDetails = detailsResPodcast.data;
 
-          tracksRes = await axios.get(`https://mymusicmind-9gke.onrender.com/podcasts/${id}/episodes`, {
+          tracksRes = await axios.get(`/podcasts/${id}/episodes`, {
             withCredentials: true,
             signal: controller.signal,
           });
@@ -191,8 +187,8 @@ const DetailPage = () => {
         ];
       case "artists":
         return [
-          { label: t("genres"), value: details.genres.join(", ") || "N/A" },
-          {
+          { label: t("genres"), value: details.genres?.join(", ") || "N/A" },
+          details.popularity !== undefined && {
             label: t("popularity"),
             value: (
               <div className="popularity-container">
@@ -201,13 +197,13 @@ const DetailPage = () => {
               </div>
             ),
           },
-        ];
+        ].filter(Boolean);
       case "playlists":
         return [
           { label: t("owner"), value: details.owner.display_name },
           { label: t("public"), value: details.public ? t("yes") : t("no") },
           { label: t("collaborative"), value: details.collaborative ? t("yes") : t("no") },
-          { label: t("tracks"), value: details.tracks.total },
+          { label: t("tracks"), value: details.tracks.total ?? "N/A" },
         ];
       case "podcasts":
         return [

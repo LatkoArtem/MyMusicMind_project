@@ -64,8 +64,8 @@ const AboutPage = () => {
               </a>
             </div>
             <div className="tech-item">
-              <a href="https://docs.genius.com/" target="_blank" rel="noopener noreferrer">
-                Genius API
+              <a href="https://lyrics.ovh" target="_blank" rel="noopener noreferrer">
+                Lyrics.ovh API
               </a>
             </div>
             <div className="tech-item">

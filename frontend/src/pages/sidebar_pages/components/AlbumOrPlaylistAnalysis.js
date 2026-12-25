@@ -226,17 +226,25 @@ const AlbumOrPlaylistAnalysis = ({
             </div>
             <div className="scatter-chart-container">
               <ResponsiveContainer width="100%" height={470}>
-                <ScatterChart
-                  onClick={(e) => {
-                    if (e && e.activePayload && e.activePayload.length > 0) {
-                      const idx = e.activePayload[0].payload.index;
-                      setSelectedTrackIndex(idx);
-                      setViewMode("track");
-                    }
-                  }}
-                >
-                  <XAxis type="number" dataKey="x" domain={xDomain} axisLine={false} tickLine={false} tick={false} />
-                  <YAxis type="number" dataKey="y" domain={yDomain} axisLine={false} tickLine={false} tick={false} />
+                <ScatterChart>
+                  <XAxis
+                    type="number"
+                    dataKey="x"
+                    domain={xDomain}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={false}
+                    label={{ value: "danceability", fill: "#c5cae9", fontSize: 13 }}
+                  />
+                  <YAxis
+                    type="number"
+                    dataKey="y"
+                    domain={yDomain}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={false}
+                    label={{ value: "energy", angle: -90, fill: "#c5cae9", fontSize: 13 }}
+                  />
                   <Tooltip
                     cursor={false}
                     isAnimationActive={false}
@@ -276,7 +284,15 @@ const AlbumOrPlaylistAnalysis = ({
                       return null;
                     }}
                   />
-                  <Scatter name="Tracks" data={scatterData} shape={renderCustomPoint} />
+                  <Scatter
+                    name="Tracks"
+                    data={scatterData}
+                    shape={renderCustomPoint}
+                    onClick={(point) => {
+                      setSelectedTrackIndex(point.payload.index);
+                      setViewMode("track");
+                    }}
+                  />
                 </ScatterChart>
               </ResponsiveContainer>
             </div>

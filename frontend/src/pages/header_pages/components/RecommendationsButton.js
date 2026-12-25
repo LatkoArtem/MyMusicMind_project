@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next"; // <-- імпорт
+import { useTranslation } from "react-i18next";
 import { fetchRecommendations } from "../utils/fetchRecommendations";
 import SpotifyIcon from "../../../icons/SpotifyIcon";
 import SidePanelWrapper from "./SidePanelWrapper";
 import { fetchLyrics } from "../../sidebar_pages/utils/fetchLyrics";
 import "../styles/RecommendationsButton.css";
 
-const RecommendationsButton = ({ userId, topTracks, topArtists, spotifyAccessToken }) => {
-  const { t } = useTranslation(); // <-- використання хука
+const RecommendationsButton = ({ topTracks, topArtists }) => {
+  const { t } = useTranslation();
   const [recommendations, setRecommendations] = useState(() => {
     const saved = localStorage.getItem("recommendations");
     return saved ? JSON.parse(saved) : { tracks: [], artists: [] };
@@ -22,11 +22,9 @@ const RecommendationsButton = ({ userId, topTracks, topArtists, spotifyAccessTok
   const [isLoadingLyrics, setIsLoadingLyrics] = useState(false);
 
   const handleClick = async () => {
-    if (!userId || !spotifyAccessToken) return;
-
     setLoading(true);
     try {
-      const data = await fetchRecommendations(userId, topTracks, topArtists, spotifyAccessToken);
+      const data = await fetchRecommendations(topTracks, topArtists);
 
       const uniqueTracks = Array.from(new Map((data.tracks || []).map((t) => [t.id, t])).values());
       const uniqueArtists = Array.from(new Map((data.artists || []).map((a) => [a.id, a])).values());

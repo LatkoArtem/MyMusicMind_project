@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { BrowserRouter as Router, Routes, Route, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 
 import Header from "./Header";
@@ -28,12 +29,12 @@ function App() {
   const [langReady, setLangReady] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const API_URL = "https://mymusicmind-9gke.onrender.com";
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const fetchProfile = async () => {
     try {
-      const res = await fetch(`${API_URL}/profile`, { credentials: "include" });
+      const res = await fetch("/profile", { credentials: "include" });
       if (!res.ok) throw new Error("Not authenticated");
 
       const data = await res.json();
@@ -53,11 +54,11 @@ function App() {
   };
 
   const handleLogin = () => {
-    window.location.href = `${API_URL}/login`;
+    window.location.href = "/login";
   };
 
   const handleLogout = () => {
-    fetch(`${API_URL}/logout`, {
+    fetch("/logout", {
       method: "POST",
       credentials: "include",
     })
@@ -67,10 +68,6 @@ function App() {
         navigate("/");
       })
       .catch((err) => console.error("Logout failed:", err));
-  };
-
-  const handleProfileUpdate = (updatedProfile) => {
-    setProfile(updatedProfile);
   };
 
   useEffect(() => {
@@ -90,6 +87,7 @@ function App() {
         backgroundAttachment: "fixed",
       }}
     >
+      {profile?.demo && <div className="demo-banner">{t("demo_banner")}</div>}
       <Header profile={profile} onLogin={handleLogin} onLogout={handleLogout} loading={loading} />
 
       <main>
@@ -98,7 +96,7 @@ function App() {
           <Route path="/TrackAlbumRatings" element={<TrackAlbumRatings profile={profile} />} />
           <Route path="/About" element={<About />} />
           <Route path="/MyMusicTrends" element={<MyMusicTrends />} />
-          <Route path="/Profile" element={<ProfilePage profile={profile} onUpdate={handleProfileUpdate} />} />
+          <Route path="/Profile" element={<ProfilePage profile={profile} />} />
           <Route path="/HelpSupport" element={<HelpSupportPage />} />
 
           {/* Sidebar routes */}

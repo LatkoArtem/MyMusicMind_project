@@ -6,7 +6,7 @@ const useViewMode = () => {
 
   useEffect(() => {
     axios
-      .get("https://mymusicmind.onrender.com/profile", { withCredentials: true })
+      .get("/profile", { withCredentials: true })
       .then((res) => {
         const savedMode = res.data.viewMode;
         if (savedMode === "grid" || savedMode === "list") {
@@ -19,7 +19,7 @@ const useViewMode = () => {
   const changeViewMode = (mode) => {
     setViewMode(mode);
     axios
-      .post("https://mymusicmind-9gke.onrender.com/viewmode", { viewMode: mode }, { withCredentials: true })
+      .post("/profile/settings", { viewMode: mode }, { withCredentials: true })
       .catch((err) => console.warn("Could not save view mode", err));
   };
 
