@@ -12,7 +12,8 @@ from flask import Flask, request, redirect, session, jsonify
 # from flask_cors import CORS, cross_origin
 from flask_session import Session
 from dotenv import load_dotenv
-from routes.groq_client import get_song_themes_from_groq
+from spotify import CLIENT_ID, CLIENT_SECRET, REDIRECT_URI, SPOTIFY_AUTH_URL, SPOTIFY_TOKEN_URL, SPOTIFY_API_URL, SPOTIFY_SEARCH_URL, SCOPE, refresh_spotify_access_token, get_spotify_headers, get_spotify_token, get_current_user_id
+from groq_client import get_song_themes_from_groq
 from models import db, User, UserLyricsTopic, AnalyzedAlbum, AnalyzedPlaylist, AlbumTrackFeature, PlaylistTrackFeature, Rating
 from utils import hash_lyrics, is_request_allowed
 from cache_lyrics import get_cached_lyrics, set_cached_lyrics, get_cached_lyrics_by_track_id, set_cached_lyrics_by_track_id
@@ -26,9 +27,6 @@ from cluster_tracks import analyze_tracks
 
 load_dotenv()
 
-CLIENT_ID = os.getenv("CLIENT_ID")
-CLIENT_SECRET = os.getenv("CLIENT_SECRET")
-REDIRECT_URI = os.getenv("REDIRECT_URI")
 
 # DB_HOST=os.getenv("DB_HOST")
 # DB_NAME=os.getenv("DB_NAME")   <--- для локальної розробки
@@ -70,10 +68,6 @@ Session(app)
 # CORS config
 # CORS(app, supports_credentials=True, origins=["https://mymusicmind.netlify.app"])
 
-SPOTIFY_AUTH_URL = "https://accounts.spotify.com/authorize"
-SPOTIFY_TOKEN_URL = "https://accounts.spotify.com/api/token"
-SPOTIFY_API_URL = "https://api.spotify.com/v1/me"
-SCOPE = "user-read-private user-read-email user-library-read playlist-read-private playlist-read-collaborative user-follow-read user-library-modify user-read-playback-state user-read-currently-playing streaming app-remote-control user-read-playback-position user-top-read"
 
 # ----------- Routs ------------
 
@@ -139,28 +133,6 @@ def login():
     )
     return redirect(auth_url)
 
-# ---------- Token refresh function ----------
-def refresh_spotify_access_token():
-    refresh_token = session.get("refresh_token")
-    if not refresh_token:
-        return None
-
-    response = requests.post(
-        SPOTIFY_TOKEN_URL,
-        data={
-            "grant_type": "refresh_token",
-            "refresh_token": refresh_token,
-            "client_id": CLIENT_ID,
-            "client_secret": CLIENT_SECRET,
-        },
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
-    )
-    if response.status_code != 200:
-        return None
-
-    tokens = response.json()
-    session["access_token"] = tokens["access_token"]
-    return tokens["access_token"]
 
 @app.route("/callback")
 def callback():
@@ -614,7 +586,6 @@ def get_saved_episodes():
 
     return jsonify(all_episodes)
 
-############## GENIUS LYRICS PARSING ##############
 # --- Search lyrics via lyrics.ovh ---
 def search_lyrics_ovh(song_title, artist_name):
     query_artist = artist_name.strip()
@@ -697,9 +668,7 @@ def get_lyrics():
         "lyrics": lyrics,
         "source": "Lyrics.ovh"
     })
-############## GENIUS LYRICS PARSING END ##############
 
-############## Analyze lyrics #########################
 @app.route("/get_lyrics_quota")
 def get_lyrics_quota():
     user_id = session.get("user_id")
@@ -803,9 +772,7 @@ def get_lyrics_topics_by_track_id(track_id):
             "topics": [],
             "cached": False
         })
-############## Analyze lyrics END #####################
 
-############## Album Analyze ##########################
 @app.route("/analyze_album/<album_id>")
 def analyze_album(album_id):
     access_token = session.get("access_token")
@@ -985,9 +952,7 @@ def analyze_album(album_id):
         "track_clusters": [int(result["cluster"]) for result in analysis_results],
         "cached": False
     })
-############## Album Analyze END ######################
 
-############## Playlist Analyze ##########################
 @app.route("/analyze_playlist/<playlist_id>")
 def analyze_playlist(playlist_id):
     access_token = session.get("access_token")
@@ -1166,16 +1131,7 @@ def analyze_playlist(playlist_id):
         "cached": False,
         "track_clusters": [int(result["cluster"]) for result in analysis_results]
     })
-############## Playlist Analyze END ######################
 
-############## Artist Analyze ######################
-def get_spotify_headers():
-    access_token = session.get("access_token")
-    if not access_token:
-        return None
-    return {
-        "Authorization": f"Bearer {access_token}"
-    }
 
 @app.route("/similar_artists/<artist_name>")
 def get_similar_artists_combined(artist_name):
@@ -1548,18 +1504,7 @@ def genre_evolution(artist_name):
         }
 
     return jsonify(result)
-############## Artist Analyze END ######################
 
-SPOTIFY_SEARCH_URL = "https://api.spotify.com/v1/search"
-
-def get_spotify_token():
-    return session.get("access_token")
-
-def get_current_user_id():
-    user_id = session.get("user_id")
-    if not user_id:
-        return None
-    return user_id
 
 @app.route("/api/search")
 def search():
