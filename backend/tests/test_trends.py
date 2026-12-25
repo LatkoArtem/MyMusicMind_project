@@ -19,7 +19,6 @@ def test_recommendations_are_new_and_do_not_repeat(ann, net):
     net.on(f"{SPOTIFY}/search", lambda query: {"tracks": {"items": [{"id": query["q"].split()[0]}]},
                                                "artists": {"items": [{"id": query["q"]}]}})
     answer = ann.post("/spotify/recommendations", json={
-        "user_id": 1, "spotifyAccessToken": "token-1",
         "topTracks": [{"id": "Rain", "name": "Rain", "artists": [{"name": "Ann"}]}],
         "topArtists": [{"id": "Ann", "name": "Ann"}],
     }).get_json()

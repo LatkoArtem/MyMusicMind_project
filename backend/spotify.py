@@ -1,9 +1,10 @@
-"""What every route needs to talk to Spotify as the signed-in user."""
+"""Requests to Spotify on behalf of the signed-in user."""
 import os
 
-import requests
 from dotenv import load_dotenv
-from flask import session
+from flask import jsonify, session
+
+import external
 
 load_dotenv()
 
@@ -11,55 +12,43 @@ CLIENT_ID = os.getenv("CLIENT_ID")
 CLIENT_SECRET = os.getenv("CLIENT_SECRET")
 REDIRECT_URI = os.getenv("REDIRECT_URI")
 
-
-SPOTIFY_AUTH_URL = "https://accounts.spotify.com/authorize"
-SPOTIFY_TOKEN_URL = "https://accounts.spotify.com/api/token"
-SPOTIFY_API_URL = "https://api.spotify.com/v1/me"
-SCOPE = "user-read-private user-read-email user-library-read playlist-read-private playlist-read-collaborative user-follow-read user-library-modify user-read-playback-state user-read-currently-playing streaming app-remote-control user-read-playback-position user-top-read"
-
-
-# ---------- Token refresh function ----------
-def refresh_spotify_access_token():
-    refresh_token = session.get("refresh_token")
-    if not refresh_token:
-        return None
-
-    response = requests.post(
-        SPOTIFY_TOKEN_URL,
-        data={
-            "grant_type": "refresh_token",
-            "refresh_token": refresh_token,
-            "client_id": CLIENT_ID,
-            "client_secret": CLIENT_SECRET,
-        },
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
-    )
-    if response.status_code != 200:
-        return None
-
-    tokens = response.json()
-    session["access_token"] = tokens["access_token"]
-    return tokens["access_token"]
+API = "https://api.spotify.com/v1"
+AUTH_URL = "https://accounts.spotify.com/authorize"
+TOKEN_URL = "https://accounts.spotify.com/api/token"
+SCOPE = "user-read-private user-read-email user-library-read playlist-read-private playlist-read-collaborative user-follow-read user-read-playback-position user-top-read"
 
 
-def get_spotify_headers():
-    access_token = session.get("access_token")
-    if not access_token:
-        return None
-    return {
-        "Authorization": f"Bearer {access_token}"
-    }
+def need_token():
+    """For blueprints that only make sense after sign-in."""
+    if not session.get("access_token"):
+        return jsonify({"error": "Unauthorized"}), 401
 
 
-SPOTIFY_SEARCH_URL = "https://api.spotify.com/v1/search"
+def call(path, **params):
+    """path is an address inside the API, or the full address of the next page."""
+    url = path if path.startswith("https://") else f"{API}/{path}"
+    return external.get(url, headers={"Authorization": f"Bearer {session['access_token']}"}, params=params or None)
 
 
-def get_spotify_token():
-    return session.get("access_token")
+def find_artist(name):
+    """The artist with exactly this name, or the first one that Spotify offers."""
+    found = call("search", q=name, type="artist", limit=5).json().get("artists", {}).get("items", [])
+    return next((a for a in found if a["name"].lower() == name.lower()), found[0] if found else None)
 
 
-def get_current_user_id():
-    user_id = session.get("user_id")
-    if not user_id:
-        return None
-    return user_id
+def picture(item):
+    return item["images"][0]["url"] if item.get("images") else None
+
+
+def request_token(**form):
+    return external.post(TOKEN_URL, data=form | {"client_id": CLIENT_ID, "client_secret": CLIENT_SECRET})
+
+
+def refresh_token():
+    if not session.get("refresh_token"):
+        return False
+    reply = request_token(grant_type="refresh_token", refresh_token=session["refresh_token"])
+    if reply.status_code != 200:
+        return False
+    session["access_token"] = reply.json()["access_token"]
+    return True

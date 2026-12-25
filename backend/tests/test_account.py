@@ -1,6 +1,11 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+import requests
 
 from conftest import SPOTIFY, TOKEN_URL, sign_in
 from models import User
@@ -25,6 +30,12 @@ def test_sign_in_creates_the_user_once(client, app, net):
 
 def test_callback_without_login_is_refused(client, net):
     assert client.get("/callback?code=abc").location.endswith("?error=unexpected_callback")
+
+
+def test_callback_with_a_foreign_state_is_refused(client, net):
+    client.get("/login")
+    assert client.get("/callback?code=abc&state=foreign").location.endswith("?error=unexpected_callback")
+    assert net.calls == []
 
 
 @pytest.mark.parametrize("query, error", [("error=denied", "access_denied"), ("", "no_code")])
@@ -53,16 +64,15 @@ def test_logout_ends_the_session(ann):
 
 
 def test_language_and_view_mode_are_saved(ann, user):
-    assert ann.post("/profile/set-language", json={"language": "uk"}).status_code == 200
-    assert ann.post("/viewmode", json={"viewMode": "list"}).status_code == 200
-    assert (user.language, user.view_mode) == ("uk", "list")
-    ann.post("/profile/update", json={"viewMode": "grid", "language": "en"})
-    assert (user.language, user.view_mode) == ("en", "grid")
+    assert ann.post("/profile/settings", json={"language": "uk"}).status_code == 200
+    assert ann.post("/profile/settings", json={"viewMode": "list"}).status_code == 200
+    profile = ann.get("/profile").get_json()
+    assert (profile["language"], profile["viewMode"]) == ("uk", "list")
 
 
 def test_unknown_language_and_view_mode_are_refused(ann, user):
-    assert ann.post("/profile/set-language", json={"language": "de"}).status_code == 400
-    assert ann.post("/viewmode", json={"viewMode": "spiral"}).status_code == 400
+    assert ann.post("/profile/settings", json={"language": "de"}).status_code == 400
+    assert ann.post("/profile/settings", json={"viewMode": "spiral"}).status_code == 400
     assert (user.language, user.view_mode) == ("en", "grid")
 
 
@@ -71,7 +81,8 @@ PRIVATE = [
     "/albums/a1/tracks", "/artists", "/artists/r1", "/artists/r1/top-tracks", "/podcasts", "/podcasts/s1",
     "/podcasts/s1/episodes", "/my-episodes", "/get_lyrics_quota", "/lyrics_topics/t1", "/analyze_album/a1",
     "/analyze_playlist/p1", "/artist_info/id/r1", "/api/search?query=x", "/api/ratings", "/api/track/t1",
-    "/spotify/top-artists", "/spotify/top-tracks",
+    "/spotify/top-artists", "/spotify/top-tracks", "/similar_artists/Ann",
+    "/artist_latest_release/Ann", "/genre_evolution/Ann",
 ]
 
 
@@ -81,7 +92,7 @@ def test_private_pages_need_a_session(client, net, path):
     assert net.calls == []
 
 
-@pytest.mark.parametrize("path", ["/profile/update", "/profile/set-language", "/viewmode", "/api/ratings"])
+@pytest.mark.parametrize("path", ["/profile/settings", "/api/ratings", "/spotify/recommendations"])
 def test_private_changes_need_a_session(client, net, path):
     assert client.post(path, json={}).status_code == 401
 
@@ -90,3 +101,30 @@ def test_interface_is_served_for_its_own_addresses(client):
     assert client.get("/").data == b"the interface"
     assert client.get("/MyMusicTrends").data == b"the interface"
     assert client.get("/api/unknown").status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/albums/a1", "/playlists/p1", "/artists/r1", "/podcasts/s1"])
+def test_opening_the_address_of_an_item_gives_the_page_not_its_data(ann, path):
+    assert ann.get(path, headers={"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}).data == b"the interface"
+
+
+def test_token_never_reaches_the_browser(ann):
+    assert "token-1" not in ann.get("/profile").text
+
+
+def test_silent_service_gives_no_details(ann, monkeypatch):
+    def fail(url, **kwargs):
+        raise requests.ConnectionError("secret address")
+    monkeypatch.setattr(requests, "get", fail)
+    answer = ann.get("/albums")
+    assert answer.status_code == 502
+    assert "secret" not in answer.text
+
+
+def test_production_needs_a_secret_key():
+    def start(**settings):
+        return subprocess.run([sys.executable, "-c", "import app"], cwd=Path(__file__).parents[1], capture_output=True, text=True,
+                              env=os.environ | {"FLASK_ENV": "production"} | settings)
+    refused = start(SECRET_KEY="")
+    assert refused.returncode != 0 and "Set SECRET_KEY" in refused.stderr
+    assert start(SECRET_KEY="long and random").returncode == 0

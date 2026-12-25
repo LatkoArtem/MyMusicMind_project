@@ -30,12 +30,35 @@ def test_ratings_belong_to_their_author(app, ann, spotify):
     bob = app.test_client()
     sign_in(bob, spotify, "bob@example.com")
     assert bob.get("/api/ratings").get_json() == []
-    assert bob.patch(f"/api/ratings/{rating_id}", json={"totalScore": 1}).status_code == 403
+    assert bob.patch(f"/api/ratings/{rating_id}", json={"scores": [1, 1, 1, 1, 1], "totalScore": 6}).status_code == 403
     assert app.test_client().patch(f"/api/ratings/{rating_id}", json={}).status_code == 401
 
 
+def test_two_people_rate_the_same_track(app, ann, spotify):
+    bob = app.test_client()
+    sign_in(bob, spotify, "bob@example.com")
+    for person in (ann, bob):
+        assert person.post("/api/ratings", json=RATING).status_code == 200
+        assert len(person.get("/api/ratings").get_json()) == 1
+
+
+def test_rating_again_changes_the_old_mark(ann, spotify):
+    first = ann.post("/api/ratings", json=RATING).get_json()["id"]
+    second = ann.post("/api/ratings", json=RATING | {"finalScore": 60}).get_json()["id"]
+    assert first == second
+    assert [r["total_score"] for r in ann.get("/api/ratings").get_json()] == [60]
+
+
+@pytest.mark.parametrize("change", [
+    {"scores": [11, 1, 1, 1, 1]}, {"scores": [1, 1]}, {"scores": "12345"}, {"finalScore": 1000}, {"finalScore": None},
+    {"type": "../me"}, {"spotify_id": ""}])
+def test_broken_rating_is_refused(ann, spotify, change):
+    calls = len(spotify.calls)
+    assert ann.post("/api/ratings", json=RATING | change).status_code == 400
+    assert len(spotify.calls) == calls
+
+
 def test_rating_needs_an_existing_item(ann, spotify):
-    assert ann.post("/api/ratings", json={"type": "track"}).status_code == 400
     spotify.on(f"{SPOTIFY}/tracks/t1", {}, 404)
     assert ann.post("/api/ratings", json=RATING).status_code == 404
     assert ann.get("/api/ratings").get_json() == []

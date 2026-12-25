@@ -1,12 +1,13 @@
-import json
 import os
 
 import numpy as np
 import pytest
+import soundfile
 
 from calculate_consistency_score import calculate_consistency_score, calculate_mean_feature_vector
 from cluster_tracks import analyze_tracks, classify_track_multi
 from conftest import SPOTIFY
+from features_extractor import extract_low_level_features
 from models import AlbumTrackFeature, AnalyzedAlbum, AnalyzedPlaylist
 
 CALM = [0.9, 0.2, 0.1, 0.0, 0.1, -25.0, 0.04, 70.0, 0.2] + [0.0] * 32
@@ -56,6 +57,14 @@ def test_second_analysis_comes_from_the_database(ann, album, net):
     assert len(net.calls) == calls
 
 
+def test_names_and_numbers_stay_in_step_when_a_track_has_no_audio(ann, album, audio):
+    del audio.vectors["calm 2"]
+    answer = ann.get("/analyze_album/a1").get_json()
+    assert answer["track_names"] == ["calm 1", "calm 3", "loud 1", "loud 2", "loud 3"]
+    assert {t["track_name"]: t["features"][0] > 0.5 for t in answer["track_features"]} == {
+        "calm 1": True, "calm 3": True, "loud 1": False, "loud 2": False, "loud 3": False}
+
+
 def test_album_without_audio(ann, net, audio):
     net.on(f"{SPOTIFY}/albums/a1/tracks", {"items": [track("silent")], "next": None})
     answer = ann.get("/analyze_album/a1")
@@ -67,16 +76,17 @@ def test_playlist_keeps_the_fifty_most_popular_tracks(ann, net, audio):
     tracks = [track(f"n{i}", popularity=i) for i in range(55)]
     audio.vectors = {t["name"]: near(CALM, i) for i, t in enumerate(tracks)}
     items = [{"track": t} for t in tracks] + [{"track": None}, {"track": {"id": None, "name": "local file"}}]
-    net.on(f"{SPOTIFY}/playlists/p1/tracks", {"items": items, "next": None})
+    net.on(f"{SPOTIFY}/playlists/p1/items", {"items": items, "next": None})
     answer = ann.get("/analyze_playlist/p1").get_json()
     assert answer["track_names"] == [f"n{i}" for i in range(54, 4, -1)]
     assert len(answer["track_features"]) == len(answer["track_clusters"]) == 50
     assert AnalyzedPlaylist.query.one().consistency_score == answer["consistency_score"]
 
 
-@pytest.mark.parametrize("path, address", [("/analyze_album/a1", "albums/a1"), ("/analyze_playlist/p1", "playlists/p1")])
+@pytest.mark.parametrize("path, address", [
+    ("/analyze_album/a1", "albums/a1/tracks"), ("/analyze_playlist/p1", "playlists/p1/items")])
 def test_spotify_does_not_give_the_tracks(ann, net, path, address):
-    net.on(f"{SPOTIFY}/{address}/tracks", {}, 404)
+    net.on(f"{SPOTIFY}/{address}", {}, 404)
     assert ann.get(path).status_code == 400
 
 
@@ -106,3 +116,12 @@ def test_tags_follow_the_numbers():
         "High Energy / Intense", "Very Loud / Club-Level", "Groovy / Danceable", "Upbeat / Workout Suitable",
         "Very Happy / Joyful", "Workout / Cardio / Running",
     ]
+
+
+def test_librosa_reads_a_real_sound(tmp_path):
+    seconds = np.arange(22050 * 3) / 22050
+    soundfile.write(tmp_path / "a4.wav", 0.5 * np.sin(2 * np.pi * 440 * seconds), 22050)
+    numbers = extract_low_level_features(tmp_path / "a4.wav")
+    mfcc, chroma, contrast = numbers[:13], numbers[13:25], numbers[25:]
+    assert (len(mfcc), len(chroma), len(contrast)) == (13, 12, 7)
+    assert chroma.argmax() == 9  # 440 Hz is the note A, the tenth of the twelve that start from C

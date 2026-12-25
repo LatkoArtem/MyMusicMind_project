@@ -1,341 +1,116 @@
 """Everything saved in the Spotify library: songs, playlists, albums, artists, podcasts and episodes."""
-import requests
-from flask import Blueprint, jsonify, session
+from flask import Blueprint, jsonify
+
+import spotify
 
 bp = Blueprint("library", __name__)
+bp.before_request(spotify.need_token)
+
+PAGES = ("library.playlist", "library.album", "library.artist", "library.podcast")  # also addresses in the interface
+
+
+def one(path, **params):
+    reply = spotify.call(path, **params)
+    if reply.status_code != 200:
+        return jsonify({"error": f"Spotify answered {reply.status_code}"}), reply.status_code
+    return jsonify(reply.json())
+
+
+def every(path, part=lambda data: data, item=lambda entry: entry, **params):
+    """All pages of a list as one list. part finds the list in the answer, item takes out what the interface needs."""
+    found, total = [], 0
+    while path:
+        reply = spotify.call(path, **params)
+        if reply.status_code != 200:
+            return jsonify({"error": f"Spotify answered {reply.status_code}"}), reply.status_code
+        page = part(reply.json())
+        found += [item(entry) for entry in page.get("items", [])]
+        total, path, params = page.get("total", 0), page.get("next"), {}
+    return jsonify({"items": found, "total": total})
 
 
 @bp.route("/liked-songs")
 def liked_songs():
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = "https://api.spotify.com/v1/me/tracks"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"limit": 50, "offset": 0}
-
-    all_tracks = {"items": [], "total": 0}
-
-    while url:
-        response = requests.get(url, headers=headers, params=params)
-        if response.status_code != 200:
-            return jsonify({"error": "Failed to fetch liked songs", "details": response.json()}), response.status_code
-
-        data = response.json()
-        all_tracks["items"].extend(data.get("items", []))
-        all_tracks["total"] = data.get("total", 0)
-
-        url = data.get("next")
-        params = None
-
-    return jsonify(all_tracks)
+    return every("me/tracks", limit=50)
 
 
 @bp.route("/playlists")
 def playlists():
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = "https://api.spotify.com/v1/me/playlists"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"limit": 50, "offset": 0}
-
-    all_playlists = {"items": [], "total": 0}
-
-    while url:
-        response = requests.get(url, headers=headers, params=params)
-        if response.status_code != 200:
-            return jsonify({"error": "Failed to fetch playlists"}), response.status_code
-
-        data = response.json()
-
-        playlists_only = data.get("items", [])
-
-        all_playlists["items"].extend(playlists_only)
-        all_playlists["total"] = data.get("total", 0)
-
-        url = data.get("next")
-        params = None
-
-    return jsonify(all_playlists)
+    return every("me/playlists", limit=50)
 
 
 @bp.route("/playlists/<playlist_id>")
-def get_playlist_details(playlist_id):
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = f"https://api.spotify.com/v1/playlists/{playlist_id}"
-    headers = {"Authorization": f"Bearer {access_token}"}
-
-    response = requests.get(url, headers=headers)
-
-    if response.status_code != 200:
-        return jsonify({"error": "Failed to fetch playlist details"}), response.status_code
-
-    return jsonify(response.json())
+def playlist(playlist_id):
+    reply = spotify.call(f"playlists/{playlist_id}")
+    if reply.status_code != 200:
+        return jsonify({"error": f"Spotify answered {reply.status_code}"}), reply.status_code
+    data = reply.json()
+    # Since February 2026 Spotify calls the list of tracks "items" and sends it only to the owner
+    return jsonify(data | {"tracks": data.get("tracks") or data.get("items") or {"total": None}})
 
 
 @bp.route("/playlists/<playlist_id>/tracks")
 def playlist_tracks(playlist_id):
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
+    return every(f"playlists/{playlist_id}/items", item=playlist_entry, limit=50)
 
-    url = f"https://api.spotify.com/v1/playlists/{playlist_id}/tracks"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"limit": 50}
 
-    all_tracks = {"items": [], "total": 0}
-    while url:
-        response = requests.get(url, headers=headers, params=params)
-        if response.status_code != 200:
-            return jsonify({"error": "Failed to fetch playlist tracks"}), response.status_code
-        data = response.json()
-        all_tracks["items"].extend(data.get("items", []))
-        all_tracks["total"] = data.get("total", 0)
-        url = data.get("next")
-        params = None
-
-    return jsonify(all_tracks)
+def playlist_entry(entry):
+    return {"track": entry.get("item") or entry.get("track")}
 
 
 @bp.route("/albums")
 def albums():
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = "https://api.spotify.com/v1/me/albums"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"limit": 50, "offset": 0}
-
-    all_albums = {"items": [], "total": 0}
-
-    while url:
-        response = requests.get(url, headers=headers, params=params)
-        if response.status_code != 200:
-            return jsonify({"error": "Failed to fetch albums", "details": response.json()}), response.status_code
-
-        data = response.json()
-
-        albums_only = [item["album"] for item in data.get("items", [])]
-
-        all_albums["items"].extend(albums_only)
-        all_albums["total"] = data.get("total", 0)
-
-        url = data.get("next")
-        params = None
-
-    return jsonify(all_albums)
+    return every("me/albums", item=lambda entry: entry["album"], limit=50)
 
 
 @bp.route("/albums/<album_id>")
-def get_album_details(album_id):
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = f"https://api.spotify.com/v1/albums/{album_id}"
-    headers = {"Authorization": f"Bearer {access_token}"}
-
-    response = requests.get(url, headers=headers)
-    if response.status_code != 200:
-        return jsonify({"error": "Failed to fetch album details", "details": response.json()}), response.status_code
-
-    return jsonify(response.json())
+def album(album_id):
+    return one(f"albums/{album_id}")
 
 
 @bp.route("/albums/<album_id>/tracks")
 def album_tracks(album_id):
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = f"https://api.spotify.com/v1/albums/{album_id}/tracks"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"limit": 50}
-
-    all_tracks = {"items": [], "total": 0}
-
-    while url:
-        response = requests.get(url, headers=headers, params=params)
-        if response.status_code != 200:
-            return jsonify({"error": "Failed to fetch album tracks"}), response.status_code
-        data = response.json()
-        all_tracks["items"].extend(data.get("items", []))
-        all_tracks["total"] = data.get("total", 0)
-        url = data.get("next")
-        params = None
-
-    return jsonify(all_tracks)
+    return every(f"albums/{album_id}/tracks", limit=50)
 
 
 @bp.route("/artists")
 def artists():
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = "https://api.spotify.com/v1/me/following"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"type": "artist", "limit": 50}
-
-    all_artists = {"items": [], "total": 0}
-
-    while url:
-        response = requests.get(url, headers=headers, params=params)
-        if response.status_code != 200:
-            return jsonify({"error": "Failed to fetch artists", "details": response.json()}), response.status_code
-
-        data = response.json()
-        artists_data = data.get("artists", {})
-        all_artists["items"].extend(artists_data.get("items", []))
-        all_artists["total"] = artists_data.get("total", 0)
-
-        url = artists_data.get("next")
-        params = None
-
-    return jsonify(all_artists)
+    return every("me/following", part=lambda data: data["artists"], type="artist", limit=50)
 
 
 @bp.route("/artists/<artist_id>")
-def get_artist_details(artist_id):
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = f"https://api.spotify.com/v1/artists/{artist_id}"
-    headers = {"Authorization": f"Bearer {access_token}"}
-
-    response = requests.get(url, headers=headers)
-    if response.status_code != 200:
-        return jsonify({"error": "Failed to fetch artist details"}), response.status_code
-
-    return jsonify(response.json())
+def artist(artist_id):
+    return one(f"artists/{artist_id}")
 
 
 @bp.route("/artists/<artist_id>/top-tracks")
-def get_artist_top_tracks(artist_id):
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = f"https://api.spotify.com/v1/artists/{artist_id}/top-tracks"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"market": "US"}
-
-    response = requests.get(url, headers=headers, params=params)
-    if response.status_code != 200:
-        return jsonify({"error": "Failed to fetch artist top tracks"}), response.status_code
-
-    return jsonify(response.json())
+def artist_top_tracks(artist_id):
+    reply = spotify.call(f"artists/{artist_id}/top-tracks", market="US")
+    if reply.status_code in (403, 404):
+        # Keys made after 11 February 2026 do not have this address: search for the artist's songs instead
+        name = spotify.call(f"artists/{artist_id}").json().get("name")
+        songs = spotify.call("search", q=f'artist:"{name}"', type="track", limit=10).json().get("tracks", {}).get("items", [])
+        return jsonify({"tracks": [s for s in songs if any(a["id"] == artist_id for a in s["artists"])]})
+    if reply.status_code != 200:
+        return jsonify({"error": f"Spotify answered {reply.status_code}"}), reply.status_code
+    return jsonify(reply.json())
 
 
 @bp.route("/podcasts")
 def podcasts():
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = "https://api.spotify.com/v1/me/shows"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"limit": 50, "offset": 0}
-
-    all_podcasts = {"items": [], "total": 0}
-
-    while url:
-        response = requests.get(url, headers=headers, params=params)
-        if response.status_code != 200:
-            return jsonify({"error": "Failed to fetch podcasts", "details": response.json()}), response.status_code
-
-        data = response.json()
-
-        shows_only = [item["show"] for item in data.get("items", [])]
-        all_podcasts["items"].extend(shows_only)
-        all_podcasts["total"] = data.get("total", 0)
-
-        url = data.get("next")
-        params = None
-
-    return jsonify(all_podcasts)
+    return every("me/shows", item=lambda entry: entry["show"], limit=50)
 
 
 @bp.route("/podcasts/<podcast_id>")
-def get_podcast_details(podcast_id):
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = f"https://api.spotify.com/v1/shows/{podcast_id}"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"market": "US"}
-
-    response = requests.get(url, headers=headers, params=params)
-    if response.status_code != 200:
-        return jsonify({"error": "Failed to fetch podcast details", "details": response.json()}), response.status_code
-
-    return jsonify(response.json())
+def podcast(podcast_id):
+    return one(f"shows/{podcast_id}", market="US")
 
 
 @bp.route("/podcasts/<podcast_id>/episodes")
-def get_podcast_episodes(podcast_id):
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = f"https://api.spotify.com/v1/shows/{podcast_id}/episodes"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"limit": 50, "offset": 0, "market": "US"}
-
-    all_episodes = {"items": [], "total": 0}
-
-    while url:
-        response = requests.get(url, headers=headers, params=params)
-        if response.status_code != 200:
-            return jsonify({"error": "Failed to fetch podcast episodes", "details": response.json()}), response.status_code
-
-        data = response.json()
-        all_episodes["items"].extend(data.get("items", []))
-        all_episodes["total"] = data.get("total", 0)
-
-        url = data.get("next")
-        params = None
-
-    return jsonify(all_episodes)
+def podcast_episodes(podcast_id):
+    return every(f"shows/{podcast_id}/episodes", limit=50, market="US")
 
 
 @bp.route("/my-episodes")
-def get_saved_episodes():
-    access_token = session.get("access_token")
-    if not access_token:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    url = "https://api.spotify.com/v1/me/episodes"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    params = {"limit": 50, "offset": 0, "market": "UA"}
-
-    all_episodes = {"items": [], "total": 0}
-
-    while url:
-        response = requests.get(url, headers=headers, params=params)
-        if response.status_code != 200:
-            return jsonify({
-                "error": "Failed to fetch saved episodes",
-                "details": response.json()
-            }), response.status_code
-
-        data = response.json()
-
-        episodes_only = [item["episode"] for item in data.get("items", []) if "episode" in item]
-
-        all_episodes["items"].extend(episodes_only)
-        all_episodes["total"] = data.get("total", 0)
-
-        url = data.get("next")
-        params = None
-
-    return jsonify(all_episodes)
+def saved_episodes():
+    return every("me/episodes", item=lambda entry: entry["episode"], limit=50, market="UA")

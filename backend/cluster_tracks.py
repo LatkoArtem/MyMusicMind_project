@@ -1,3 +1,4 @@
+import logging
 import math
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
@@ -154,11 +155,11 @@ def choose_num_clusters(X):
                 best_score = score
                 best_k = k
         except Exception as e:
-            print(f"⚠️ k={k} error: {e}")
+            logging.warning(f"k={k} error: {e}")
             continue
 
-    print(f"📊 Silhouette scores: {scores}")
-    print(f"✅ Best k = {best_k} with score = {best_score:.3f}")
+    logging.info(f"Silhouette scores: {scores}")
+    logging.info(f"Best k = {best_k} with score = {best_score:.3f}")
     return best_k
 
 

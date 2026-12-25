@@ -59,11 +59,25 @@ def test_ten_new_texts_a_day(ann, user, net):
         assert ann.post("/analyze_lyrics", json={"lyrics": f"text {i}"}).status_code == 200
     assert ann.post("/analyze_lyrics", json={"lyrics": "one more"}).status_code == 429
     assert ann.post("/analyze_lyrics", json={"lyrics": "text 3"}).get_json()["cached"] is True
-    assert ann.get("/get_lyrics_quota").get_json()["requests_left"] == 0
+    quota = ann.get("/get_lyrics_quota").get_json()
+    assert quota["requests_left"] == 0
+    assert 86000 < quota["reset_seconds"] <= 86400
 
     UserLyricsTopic.query.update({"created_at": datetime.now(timezone.utc) - timedelta(days=2)})
     db.session.commit()
     assert ann.get("/get_lyrics_quota").get_json() == {"requests_left": 10, "reset_seconds": 0}
+
+
+@pytest.mark.parametrize("body, status", [
+    ({"error": {"message": "model decommissioned"}}, 404),
+    ({"choices": [{"message": {"content": ""}}]}, 200),
+])
+def test_failed_model_is_an_error_and_not_a_topic(ann, net, body, status):
+    net.on(GROQ, body, status)
+    answer = ann.post("/analyze_lyrics", json={"lyrics": "la la"})
+    assert answer.status_code == 502
+    assert "decommissioned" not in answer.text
+    assert UserLyricsTopic.query.count() == 0
 
 
 def test_topics_need_a_session_and_a_text(client, net):

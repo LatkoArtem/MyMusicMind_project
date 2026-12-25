@@ -46,8 +46,17 @@ def test_details_are_passed_on(ann, net, path, address):
     assert ann.get(path).get_json() == {"id": "x", "tracks": []}
 
 
-def test_playlist(ann, net):
-    net.on(f"{SPOTIFY}/playlists/p1", {"id": "p1", "tracks": {"total": 1}})
-    net.on(f"{SPOTIFY}/playlists/p1/tracks", {"items": [{"track": {"id": "t1"}}], "total": 1})
+@pytest.mark.parametrize("tracks, track", [("tracks", "track"), ("items", "item")])
+def test_playlist_in_the_old_and_the_2026_form(ann, net, tracks, track):
+    net.on(f"{SPOTIFY}/playlists/p1", {"id": "p1", tracks: {"total": 1}})
+    net.on(f"{SPOTIFY}/playlists/p1/items", {"items": [{track: {"id": "t1"}}], "total": 1})
     assert ann.get("/playlists/p1").get_json()["tracks"]["total"] == 1
     assert ann.get("/playlists/p1/tracks").get_json() == {"items": [{"track": {"id": "t1"}}], "total": 1}
+
+
+def test_top_tracks_are_searched_when_spotify_does_not_give_them(ann, net):
+    own, foreign = ({"id": f"t{i}", "artists": [{"id": f"r{i}"}]} for i in (1, 2))
+    net.on(f"{SPOTIFY}/artists/r1/top-tracks", {}, 403)
+    net.on(f"{SPOTIFY}/artists/r1", {"id": "r1", "name": "Ann"})
+    net.on(f"{SPOTIFY}/search", {"tracks": {"items": [own, foreign]}})
+    assert ann.get("/artists/r1/top-tracks").get_json() == {"tracks": [own]}

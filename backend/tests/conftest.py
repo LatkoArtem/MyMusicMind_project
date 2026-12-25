@@ -26,6 +26,7 @@ class Audio:
         if name not in self.vectors:
             return None
         path = Path(out_dir) / f"{name}.mp3"
+        path.parent.mkdir(exist_ok=True)
         path.write_bytes(b"sound")
         return str(path)
 

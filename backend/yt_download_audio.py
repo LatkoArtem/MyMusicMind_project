@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 import time
@@ -16,8 +17,6 @@ def download_audio(track_name, artist_name, out_dir="audio_temp"):
     out_path = os.path.join(out_dir, f"{safe_track}_{safe_artist}")
     out_file = out_path + ".mp3"
 
-    ffmpeg_path = os.path.abspath("./ffmpeg/bin")
-
     ydl_opts = {
         'format': 'bestaudio/best',
         'quiet': True,
@@ -28,15 +27,14 @@ def download_audio(track_name, artist_name, out_dir="audio_temp"):
             'preferredcodec': 'mp3',
             'preferredquality': '128',
         }],
-        'ffmpeg_location': ffmpeg_path,
         'retries': 10,
         'sleep_interval': 1,
         'noprogress': True,
         'nooverwrites': True,
         'concurrent_fragment_downloads': 1,
-        # 'cookiefile': 'youtube_cookies.txt',   <--- для локальної розробки
-        'cookiefile': '/etc/secrets/youtube_cookies.txt' # <--- це я змінив на це перед деплоєм
     }
+    if os.getenv("YOUTUBE_COOKIES_FILE"):
+        ydl_opts['cookiefile'] = os.environ["YOUTUBE_COOKIES_FILE"]
 
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -46,9 +44,9 @@ def download_audio(track_name, artist_name, out_dir="audio_temp"):
         if os.path.exists(out_file):
             return out_file
         else:
-            print(f"❌ File not found after download: {out_file}")
+            logging.error(f"File not found after download: {out_file}")
             return None
 
     except Exception as e:
-        print(f"❌ Download failed for {search_query}: {e}")
+        logging.error(f"Download failed for {search_query}: {e}")
         return None

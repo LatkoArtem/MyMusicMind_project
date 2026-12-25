@@ -21,6 +21,16 @@ def test_similar_artists(ann, net):
         {"id": "id-Rain", "name": "Rain", "spotify_url": "spotify/Rain", "image": "Rain.jpg"}]
 
 
+def test_similar_artists_without_followers(ann, net):
+    """Keys made after February 2026 get no followers from Spotify."""
+    new_form = artist("Rain")
+    del new_form["followers"]
+    net.on(LASTFM, {"similarartists": {"artist": [{"name": "Rain"}]}})
+    search(net, new_form)
+    assert [a["name"] for a in ann.get("/similar_artists/Ann").get_json()] == ["Rain"]
+    assert ann.get("/artist_info/name/Rain").get_json()["followers"] is None
+
+
 def test_similar_artists_unknown_to_lastfm(ann, net):
     net.on(LASTFM, {"error": 6})
     assert ann.get("/similar_artists/Ann").status_code == 404
