@@ -150,7 +150,7 @@ def ref(name):
     return f"demo{zlib.crc32(name.encode()):08x}"
 
 
-def cover(name, round_=False):
+def cover(name):
     """A picture drawn from the name: the same name always gives the same picture."""
     seed = zlib.crc32(name.encode())
     hue, kind, bits = seed % 360, seed // 360 % 3, np.random.RandomState(seed)
@@ -164,7 +164,7 @@ def cover(name, round_=False):
            f'<stop stop-color="hsl({hue},70%,42%)"/><stop offset="1" stop-color="hsl({(hue + 70) % 360},75%,16%)"/></linearGradient></defs>'
            f'<path fill="url(#g)" d="M0 0h400v400H0z"/><g fill="none" stroke="hsl({(hue + 40) % 360},90%,82%)" stroke-width="9" '
            f'stroke-linecap="round" opacity=".85">{shapes}</g></svg>')
-    return [{"url": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()}]
+    return [{"url": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(), "width": 400, "height": 400}]
 
 
 def artist(name):

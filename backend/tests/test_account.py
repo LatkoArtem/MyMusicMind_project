@@ -105,7 +105,10 @@ def test_interface_is_served_for_its_own_addresses(client):
 
 @pytest.mark.parametrize("path", ["/albums/a1", "/playlists/p1", "/artists/r1", "/podcasts/s1"])
 def test_opening_the_address_of_an_item_gives_the_page_not_its_data(ann, path):
-    assert ann.get(path, headers={"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}).data == b"the interface"
+    chrome = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8"
+    page = ann.get(path, headers={"Accept": chrome})
+    assert page.data == b"the interface"
+    assert "Accept" in page.vary
 
 
 def test_token_never_reaches_the_browser(ann):

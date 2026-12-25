@@ -115,3 +115,23 @@
 .recharts-surface:focus {
   outline: none;
 }
+
+.audio-features .recharts-surface {
+  overflow: visible; /* довгі підписи радара не обрізаються */
+}
+
+@media (max-width: 767px) {
+  .album-analysis-container {
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .audio-features,
+  .tracks-clusters {
+    width: 100%;
+  }
+
+  .audio-features .recharts-text {
+    font-size: 11px;
+  }
+}

@@ -43,6 +43,7 @@
 .selectbox {
   position: relative;
   flex: 1;
+  min-width: 0;
   height: 66px;
   border-radius: 14px;
   background: linear-gradient(180deg, #11141c, #0e1017);
@@ -63,6 +64,7 @@
 }
 
 .selectbox-item {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 15px;
@@ -373,4 +375,39 @@
   width: 20px;
   height: 20px;
   filter: invert(100%) brightness(200%);
+}
+
+@media (max-width: 600px) {
+  .top-panel {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .top-icon {
+    width: 66px;
+    height: 66px;
+    flex-shrink: 0;
+  }
+
+  .selectbox {
+    padding: 0 12px;
+  }
+
+  .rating-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .score-footer {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .check-circle {
+    width: 56px;
+    height: 56px;
+  }
+
+  .score-big {
+    font-size: 80px;
+  }
 }

@@ -191,7 +191,7 @@ const AlbumOrPlaylistAnalysis = ({
 
         <div style={{ pointerEvents: "none" }}>
           <ResponsiveContainer width="100%" height={400}>
-            <RadarChart cx="50%" cy="50%" outerRadius="85%" data={data}>
+            <RadarChart cx="50%" cy="50%" outerRadius="65%" data={data}>
               <PolarGrid stroke="#c5cae9" />
               <PolarAngleAxis dataKey="feature" tick={{ fill: "#ffffff", fontWeight: 600, fontSize: 13 }} />
               <PolarRadiusAxis domain={[0, 1]} tick={false} axisLine={false} tickCount={5} />

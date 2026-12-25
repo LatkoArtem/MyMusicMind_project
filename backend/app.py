@@ -64,8 +64,15 @@ def open_the_demo():
 @app.before_request
 def page_or_data():
     """/albums/<id> is both a page and its data. A browser that opens the address gets the page."""
-    if request.endpoint in library.PAGES and request.accept_mimetypes.best == "text/html":
+    if request.endpoint in library.PAGES and "text/html" in request.headers.get("Accept", ""):
         return serve_frontend("")
+
+
+@app.after_request
+def two_answers_at_one_address(response):
+    if request.endpoint in library.PAGES:
+        response.vary.add("Accept")  # or the Back button takes the data from the cache of the browser
+    return response
 
 
 @app.route("/", defaults={"path": ""})
