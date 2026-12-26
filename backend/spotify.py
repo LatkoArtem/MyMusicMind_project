@@ -25,9 +25,11 @@ def need_token():
 
 
 def call(path, **params):
-    """path is an address inside the API, or the full address of the next page."""
+    """path is an address inside the API, or the full address of the next page. An expired token is renewed once."""
     url = path if path.startswith("https://") else f"{API}/{path}"
-    return external.get(url, headers={"Authorization": f"Bearer {session['access_token']}"}, params=params or None)
+    ask = lambda: external.get(url, headers={"Authorization": f"Bearer {session['access_token']}"}, params=params or None)
+    reply = ask()
+    return ask() if reply.status_code == 401 and refresh_token() else reply
 
 
 def find_artist(name):
@@ -50,5 +52,7 @@ def refresh_token():
     reply = request_token(grant_type="refresh_token", refresh_token=session["refresh_token"])
     if reply.status_code != 200:
         return False
-    session["access_token"] = reply.json()["access_token"]
+    tokens = reply.json()
+    session["access_token"] = tokens["access_token"]
+    session["refresh_token"] = tokens.get("refresh_token") or session["refresh_token"]  # a new one replaces the old one
     return True

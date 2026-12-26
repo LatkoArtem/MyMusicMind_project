@@ -85,11 +85,30 @@ def test_callback_when_spotify_refuses_the_code(client, net):
     assert client.get("/profile").status_code == 401
 
 
-def test_expired_token_is_refreshed(ann, net):
+@pytest.mark.parametrize("path, address", [("/profile", "me"), ("/albums", "me/albums"), ("/analyze_album/a1", "albums/a1/tracks")])
+def test_expired_token_is_renewed_on_every_page(ann, net, path, address):
     net.on(TOKEN_URL, {"access_token": "token-2"})
-    net.on_each(f"{SPOTIFY}/me", ({}, 401), ({"display_name": "Ann again"}, 200))
-    assert ann.get("/profile").get_json()["display_name"] == "Ann again"
+    net.on_each(f"{SPOTIFY}/{address}", ({}, 401), ({"items": []}, 200))
+    assert ann.get(path).status_code != 401
     assert net.calls[-1][2]["headers"]["Authorization"] == "Bearer token-2"
+
+
+def test_new_refresh_token_replaces_the_old_one(ann, net):
+    sent = lambda: [call[2]["data"]["refresh_token"] for call in net.calls if call[2].get("data", {}).get("grant_type") == "refresh_token"]
+    net.on_each(TOKEN_URL, ({"access_token": "token-2", "refresh_token": "refresh-2"}, 200), ({"access_token": "token-3"}, 200))
+    for _ in range(3):
+        net.on_each(f"{SPOTIFY}/me/albums", ({}, 401), ({"items": []}, 200))
+        assert ann.get("/albums").status_code == 200
+    assert sent() == ["refresh-1", "refresh-2", "refresh-2"]
+
+
+def test_session_that_cannot_be_renewed_asks_for_a_new_login(ann, net):
+    net.on(TOKEN_URL, {"error": "invalid_grant"}, 400)
+    net.on(f"{SPOTIFY}/me", {}, 401)
+    net.on(f"{SPOTIFY}/me/albums", {}, 401)
+    calls = len(net.calls)
+    assert ann.get("/profile").status_code == ann.get("/albums").status_code == 401
+    assert len(net.calls) == calls + 4  # each page asks Spotify and the token service once
 
 
 def test_logout_ends_the_session(ann):

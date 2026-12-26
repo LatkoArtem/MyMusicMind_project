@@ -76,9 +76,7 @@ def profile():
     if session.get("access_token"):
         reply = spotify.call("me")
         if reply.status_code == 401:
-            if not spotify.refresh_token():
-                return jsonify({"error": "Need login"}), 401
-            reply = spotify.call("me")
+            return jsonify({"error": "Need login"}), 401
         if reply.status_code == 200:
             from_spotify = reply.json()
 
