@@ -1,3 +1,5 @@
+import Picture from "../../../components/Picture";
+
 const MediaList = ({
   items,
   viewMode = "grid",
@@ -16,7 +18,8 @@ const MediaList = ({
           key={itemKey(item, index)}
           onClick={() => onItemClick(item)}
         >
-          <img
+          <Picture
+            artist={type === "artist"}
             src={getImage(item)}
             alt={getTitle(item)}
             className={`album-cover ${type === "artist" ? "artist-cover" : ""}`}

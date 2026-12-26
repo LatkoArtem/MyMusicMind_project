@@ -162,7 +162,6 @@
   "analysisInProgress": "Аналіз триває... не залишайте сторінку",
   "topTracks": "Топ треки",
   "searchTracksOrArtists": "Пошук треків або виконавців...",
-  "errorLoadingDetailPage": "Помилка завантаження детальної сторінки",
 
   "likedEpisodes": "Вподобані епізоди",
   "searchEpisodesOrShows": "Пошук епізодів або шоу...",
@@ -223,6 +222,9 @@
   "getRecommendations": "Отримати рекомендації",
   "loading-recs": "Завантаження...",
   "lastUpdate": "Останнє оновлення",
+  "recommendationsNotFound": "Для цих топів не знайшлося нічого нового. Спробуйте інший період.",
+  "recommendationsFailed": "Рекомендації не завантажилися. Спробуйте пізніше.",
+  "recommendationsNoTops": "За цей період немає топ-треків і топ-артистів, тому рекомендувати ні з чого.",
 
   "hero": {
     "badge": "Beta — ваш музичний аналітик",

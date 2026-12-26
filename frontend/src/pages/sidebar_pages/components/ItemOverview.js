@@ -5,6 +5,7 @@ import ArtistAnalysis from "./ArtistAnalysis";
 import SpotifyIcon from "../../../icons/SpotifyIcon";
 import ArtistModal from "./ArtistModal";
 import GenreEvolutionChart from "./GenreEvolutionChart";
+import Picture from "../../../components/Picture";
 
 const ItemOverview = ({
   image,
@@ -187,7 +188,7 @@ const ItemOverview = ({
                   <p className="playlist-analysis">{t("loadingLatestRelease")}</p>
                 ) : latestRelease ? (
                   <div className="latest-release">
-                    <img src={latestRelease.image} alt={latestRelease.name} className="latest-release-image" />
+                    <Picture src={latestRelease.image} alt={latestRelease.name} className="latest-release-image" />
                     <div className="latest-release-info">
                       <p className="latest-release-name">{latestRelease.name}</p>
                       <p className="latest-release-date">

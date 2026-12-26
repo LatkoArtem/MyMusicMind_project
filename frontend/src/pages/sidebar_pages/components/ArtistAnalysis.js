@@ -1,6 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import ArtistModal from "./ArtistModal";
+import Picture from "../../../components/Picture";
 import { useTranslation } from "react-i18next";
 import "../styles/ArtistAnalysis.css";
 
@@ -39,7 +40,7 @@ const ArtistAnalysis = ({ similarArtists, isSimilarLoading }) => {
       <div className="similar-artists-grid">
         {similarArtists.map((artist) => (
           <div key={artist.id} className="artist-card">
-            <img src={artist.image || "/placeholder.jpg"} alt={artist.name} className="artist-image" />
+            <Picture artist src={artist.image} alt={artist.name} className="artist-image" />
             <p className="artist-name">{artist.name}</p>
             <button className="artist-info-button" onClick={() => openModal(artist.id)}>
               {t("aboutArtist")}

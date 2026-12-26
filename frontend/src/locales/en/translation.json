@@ -162,7 +162,6 @@
   "analysisInProgress": "Analysis in progress... Do not leave the page",
   "topTracks": "Top tracks",
   "searchTracksOrArtists": "Search tracks or artists...",
-  "errorLoadingDetailPage": "Error loading detail page",
 
   "likedEpisodes": "Liked Episodes",
   "searchEpisodesOrShows": "Search episodes or shows...",
@@ -223,6 +222,9 @@
   "getRecommendations": "Get Recommendations",
   "loading-recs": "Loading...",
   "lastUpdate": "Last update",
+  "recommendationsNotFound": "Nothing new was found for these tops. Try another period.",
+  "recommendationsFailed": "The recommendations did not load. Try again later.",
+  "recommendationsNoTops": "There are no top tracks or artists for this period, so there is nothing to start from.",
 
   "hero": {
     "badge": "Beta — your music analyst",

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import MediaSidePanel from "../sidebar_pages/components/MediaSidePanel";
 import SpotifyIcon from "../../icons/SpotifyIcon";
+import Picture from "../../components/Picture";
 import { fetchLyrics } from "../sidebar_pages/utils/fetchLyrics";
 import RecommendationsButton from "./components/RecommendationsButton";
 import "./styles/MyMusicTrends.css";
@@ -90,7 +91,7 @@ const MyMusicTrends = ({ profile }) => {
             }}
           >
             <span className="track-rank">{index + 1}</span>
-            <img src={track.album?.images?.[0]?.url} alt={track.name} className="track-thumb" />
+            <Picture src={track.album?.images?.[0]?.url} alt={track.name} className="track-thumb" />
             <span className="trend-track-name">
               {track.name} – {track.artists.map((a) => a.name).join(", ")}
             </span>
@@ -107,7 +108,7 @@ const MyMusicTrends = ({ profile }) => {
         {topArtists.map((artist, index) => (
           <li key={artist.id} className="artist-item">
             <span className="artist-rank">{index + 1}</span>
-            <img src={artist.images?.[0]?.url} alt={artist.name} className="artist-thumb" />
+            <Picture artist src={artist.images?.[0]?.url} alt={artist.name} className="artist-thumb" />
             <div className="artist-info">
               <span className="artist-name">{artist.name}</span>
               {artist.external_urls?.spotify && (
@@ -156,6 +157,7 @@ const MyMusicTrends = ({ profile }) => {
               owner={profile?.id}
               topTracks={topTracks.slice(0, 25)}
               topArtists={topArtists.slice(0, 10)}
+              topsLoading={loading}
             />
           </>
         )}
