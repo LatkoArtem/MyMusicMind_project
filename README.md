@@ -34,7 +34,7 @@ Without Spotify keys it starts in demo mode with an invented library. All screen
 
 ```mermaid
 flowchart LR
-  A["Library<br/>Spotify"]:::warm --> B["Audio<br/>yt-dlp"]:::soft --> C["Sound in numbers<br/>ReccoBeats, librosa"]:::soft --> D["Groups and tags<br/>KMeans"]:::soft --> E["Charts<br/>React"]:::cool ~~~ F[" "]:::gap
+  A["Library<br/>Spotify"]:::warm --> B["Audio<br/>yt-dlp"]:::soft --> C["Sound in numbers<br/>ReccoBeats, librosa"]:::soft --> D["Groups and tags<br/>KMeans"]:::soft --> E["Charts<br/>React"]:::cool ~~~ F[" "]:::gap ~~~ G[" "]:::gap
   classDef warm fill:#0C0F18,stroke:#FF4A1C,color:#F4F6FF
   classDef soft fill:#0C0F18,stroke:#FFB35C,color:#F4F6FF
   classDef cool fill:#0C0F18,stroke:#2F6BFF,color:#F4F6FF
@@ -100,7 +100,7 @@ pip install -r backend/requirements-dev.txt
 python -m pytest
 ```
 
-The tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. A separate test cuts a synthesized song into parts and turns them into 41 numbers, with stubs only for YouTube and ReccoBeats. A test fails if the code makes a request the test did not describe. GitHub Actions runs them on SQLite and on PostgreSQL, builds the interface and starts the demo from the Docker image.
+The tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers, with stubs only for YouTube and ReccoBeats. A test fails if the code makes a request the test did not describe. GitHub Actions runs them on SQLite and on PostgreSQL, builds the interface and starts the demo from the Docker image.
 
 What was checked and how:
 
