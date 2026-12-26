@@ -92,7 +92,8 @@ These steps follow the documentation of Spotify. Nobody has gone through them wi
 With Docker, skip step 3, stop the demo container and give the file to a new one. The keys are not copied into the image, and the volume keeps your ratings and analysis when you replace the container:
 
 ```bash
-docker run --env-file backend/.env -e PORT=5000 -v mymusicmind:/app/backend/instance -p 5000:5000 mymusicmind
+docker run --env-file backend/.env -e PORT=5000 -p 5000:5000 \
+  -v mymusicmind:/app/backend/instance mymusicmind
 ```
 
 Inside the container the port is always 5000. For another port change the first `5000` in `-p`, and the port of the redirect URI in the dashboard and in `backend/.env`.
