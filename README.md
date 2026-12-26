@@ -43,7 +43,7 @@ flowchart LR
 
 The server takes the tracks from Spotify, downloads their audio, turns it into numbers and groups the tracks. The browser draws the charts.
 
-Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the consistency uses all 41. The number of groups is the one that separates the tracks best (the silhouette score). The result is saved in the database, so an album is analysed once.
+Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the consistency uses all 41. The number of groups is the one that separates the tracks best (the silhouette score). The numbers are saved in the database, so the audio of a track is downloaded once. When a playlist changes, only its new tracks are downloaded, then the whole playlist is grouped again.
 
 The scale of consistency is narrow: in the demo even the two least similar songs get 75%. Compare scores with each other, not with 100%.
 
@@ -89,7 +89,13 @@ These steps follow the documentation of Spotify. Nobody has gone through them wi
 3. Install ffmpeg. It is needed only for the analysis of real audio.
 4. Start the server again and open the same address.
 
-The same file explains the other variables: `REDIRECT_URI`, `GROQ_MODEL`, `DATABASE_URL`, `FLASK_ENV`, `SECRET_KEY`, `HOST`, `PORT`, `DEMO_MODE` and `YOUTUBE_COOKIES_FILE`.
+With Docker, skip step 3, stop the demo container and give the file to a new one. The keys are not copied into the image, and the volume keeps your ratings and analysis when you replace the container:
+
+```bash
+docker run --env-file backend/.env -v mymusicmind:/app/backend/instance -p 5000:5000 mymusicmind
+```
+
+`backend/.env.example` explains the other variables: `REDIRECT_URI`, `GROQ_MODEL`, `DATABASE_URL`, `FLASK_ENV`, `SECRET_KEY`, `HOST`, `PORT`, `DEMO_MODE` and `YOUTUBE_COOKIES_FILE`.
 
 ## Tests
 
@@ -100,7 +106,7 @@ pip install -r backend/requirements-dev.txt
 python -m pytest
 ```
 
-The tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers, with stubs only for YouTube and ReccoBeats. A test fails if the code makes a request the test did not describe. GitHub Actions runs them on SQLite and on PostgreSQL, builds the interface and starts the demo from the Docker image.
+The tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers. There YouTube and ReccoBeats are stubs, and the parts are written as WAV instead of MP3, so the tests do not need ffmpeg. A test fails if the code makes a request the test did not describe. GitHub Actions runs them on SQLite and on PostgreSQL, builds the interface and starts the Docker image twice: as a demo and with invented keys from `backend/.env`.
 
 What was checked and how:
 
@@ -112,8 +118,9 @@ What was checked and how:
 
 ## What it does not do yet
 
-- Nobody has signed in with a real Spotify account in this version. According to its documentation, Spotify gives personal apps less data since February 2026: no email, no follower counts, no popularity, and the tracks of your own playlists only. The code follows the documentation, but only stubs have confirmed it.
+- Nobody has signed in with a real Spotify account in this version. According to its documentation, Spotify gives personal apps less data since February 2026: no email, no follower counts and no popularity. The tracks of playlists that Spotify itself makes are not available either. The code follows the documentation, but only stubs have confirmed it.
 - The first analysis is slow: every track is downloaded, with a pause after each. Only the first 50 tracks of a playlist are analysed.
+- A track whose audio could not be downloaded or read is left out, and the page says how many tracks it shows. The app tries it again at every visit, which makes that page slow to open.
 - The names of the sound features and the tags are in English in both languages.
 - A user can ask for the topics of 10 new songs a day.
 - The older hosted version is offline.
