@@ -8,7 +8,7 @@ from pydub import AudioSegment
 import external
 
 def split_audio_to_chunks(file_path, chunk_length_ms=30000):
-    audio = AudioSegment.from_file(file_path)
+    audio = AudioSegment.from_file(file_path).set_channels(2)  # ReccoBeats answers 400 to mono
     duration = len(audio)
 
     if duration <= chunk_length_ms:
