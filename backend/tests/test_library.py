@@ -5,7 +5,9 @@ from conftest import SPOTIFY
 # route, Spotify address, one item as Spotify sends it, the same item as the interface gets it
 LISTS = [
     ("/liked-songs", "me/tracks", {"track": {"id": "t1"}}, {"track": {"id": "t1"}}),
-    ("/playlists", "me/playlists", {"id": "p1"}, {"id": "p1"}),
+    ("/playlists", "me/playlists", {"id": "p1", "tracks": {"total": 3}}, {"id": "p1", "tracks": {"total": 3}}),
+    ("/playlists", "me/playlists", {"id": "p1", "items": {"total": 3}}, {"id": "p1", "items": {"total": 3}, "tracks": {"total": 3}}),
+    ("/playlists", "me/playlists", {"id": "p1"}, {"id": "p1", "tracks": {"total": None}}),
     ("/albums", "me/albums", {"album": {"id": "a1"}}, {"id": "a1"}),
     ("/podcasts", "me/shows", {"show": {"id": "s1"}}, {"id": "s1"}),
     ("/my-episodes", "me/episodes", {"episode": {"id": "e1"}}, {"id": "e1"}),

@@ -36,7 +36,12 @@ def liked_songs():
 
 @bp.route("/playlists")
 def playlists():
-    return every("me/playlists", limit=50)
+    return every("me/playlists", item=with_tracks, limit=50)
+
+
+def with_tracks(playlist):
+    """Since February 2026 Spotify calls the list of tracks "items" and sends it only to the owner."""
+    return playlist | {"tracks": playlist.get("tracks") or playlist.get("items") or {"total": None}}
 
 
 @bp.route("/playlists/<playlist_id>")
@@ -44,9 +49,7 @@ def playlist(playlist_id):
     reply = spotify.call(f"playlists/{playlist_id}")
     if reply.status_code != 200:
         return jsonify({"error": f"Spotify answered {reply.status_code}"}), reply.status_code
-    data = reply.json()
-    # Since February 2026 Spotify calls the list of tracks "items" and sends it only to the owner
-    return jsonify(data | {"tracks": data.get("tracks") or data.get("items") or {"total": None}})
+    return jsonify(with_tracks(reply.json()))
 
 
 @bp.route("/playlists/<playlist_id>/tracks")

@@ -21,7 +21,7 @@ bp = Blueprint("analysis", __name__)
 bp.before_request(spotify.need_token)
 
 TABLES = {"album_id": (AnalyzedAlbum, AlbumTrackFeature), "playlist_id": (AnalyzedPlaylist, PlaylistTrackFeature)}
-PLAYLIST_LIMIT = 50
+PLAYLIST_LIMIT = 50  # the interface names this number in "playlistLimit"
 
 
 def answer(key, summary, rows, cached):
@@ -114,6 +114,5 @@ def analyze_playlist(playlist_id):
     if entries is None:
         return jsonify({"error": "Failed to get playlist tracks"}), 400
     tracks = [playlist_entry(entry)["track"] for entry in entries]
-    tracks = [t for t in tracks if t and t.get("id") and t.get("name") and t.get("artists")]
-    tracks.sort(key=lambda t: t.get("popularity", 0), reverse=True)
-    return analyze("playlist_id", playlist_id, tracks[:PLAYLIST_LIMIT])
+    unique = {t["id"]: t for t in tracks if t and t.get("id") and t.get("name") and t.get("artists")}
+    return analyze("playlist_id", playlist_id, list(unique.values())[:PLAYLIST_LIMIT])

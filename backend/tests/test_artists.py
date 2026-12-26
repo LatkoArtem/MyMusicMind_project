@@ -76,6 +76,17 @@ def test_genre_evolution_counts_each_song_once_a_year(ann, net):
     }
 
 
+def test_name_with_a_slash(ann, net):
+    search(net, artist("AC/DC"))
+    net.on(f"{SPOTIFY}/artists/id-AC/DC/albums", {"items": [album("Powerage", "1978")]})
+    net.on(f"{SPOTIFY}/albums/id-Powerage/tracks", {"items": [{"name": "Sin City"}]})
+    net.on(LASTFM, {"similarartists": {"artist": [{"name": "AC/DC"}]}})
+    assert ann.get("/similar_artists/AC%2FDC").get_json()[0]["name"] == "AC/DC"
+    assert ann.get("/artist_info/name/AC%2FDC").get_json()["name"] == "AC/DC"
+    assert ann.get("/artist_latest_release/AC%2FDC").get_json()["name"] == "Powerage"
+    assert ann.get("/genre_evolution/AC%2FDC").get_json() == {"1978": {"totalTracks": 1, "genres": {}}}
+
+
 @pytest.mark.parametrize("path", ["/artist_latest_release/ghost", "/genre_evolution/ghost"])
 def test_unknown_artist(ann, net, path):
     search(net)

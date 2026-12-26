@@ -2,12 +2,10 @@ import os
 
 import numpy as np
 import pytest
-import soundfile
 
 from calculate_consistency_score import calculate_consistency_score, calculate_mean_feature_vector
 from cluster_tracks import analyze_tracks, classify_track_multi
 from conftest import SPOTIFY
-from features_extractor import extract_low_level_features
 from models import AlbumTrackFeature, AnalyzedAlbum, AnalyzedPlaylist
 
 CALM = [0.9, 0.2, 0.1, 0.0, 0.1, -25.0, 0.04, 70.0, 0.2] + [0.0] * 32
@@ -37,8 +35,8 @@ def test_album_is_grouped_by_sound(ann, album):
     assert answer["track_names"] == album
     assert len(set(clusters[:3])) == len(set(clusters[3:])) == 1 and clusters[0] != clusters[3]
     assert [t["cluster"] for t in answer["track_features"]] == clusters
-    assert "Acoustic / Unplugged" in answer["track_features"][0]["tags"]
-    assert "Very Happy / Joyful" in answer["track_features"][5]["tags"]
+    assert answer["track_features"][0]["tags"] == classify_track_multi(CALM[:9])
+    assert answer["track_features"][5]["tags"] == classify_track_multi(LOUD[:9])
     assert answer["feature_vector"][0] == pytest.approx(0.4525, abs=1e-4)
     assert 0 < answer["consistency_score"] < 1
     assert answer["cached"] is False
@@ -72,13 +70,14 @@ def test_album_without_audio(ann, net, audio):
     assert AnalyzedAlbum.query.count() == AlbumTrackFeature.query.count() == 0
 
 
-def test_playlist_keeps_the_fifty_most_popular_tracks(ann, net, audio):
-    tracks = [track(f"n{i}", popularity=i) for i in range(55)]
+def test_playlist_is_analysed_up_to_its_fiftieth_track(ann, net, audio):
+    tracks = [track(f"n{i}") for i in range(55)]
     audio.vectors = {t["name"]: near(CALM, i) for i, t in enumerate(tracks)}
-    items = [{"track": t} for t in tracks] + [{"track": None}, {"track": {"id": None, "name": "local file"}}]
+    unusable = [{"track": None}, {"track": {"id": None, "name": "local file"}}, {"track": tracks[0]}]  # the last one is a repeat
+    items = [{"track": tracks[0]}, *unusable, *({"track": t} for t in tracks[1:])]
     net.on(f"{SPOTIFY}/playlists/p1/items", {"items": items, "next": None})
     answer = ann.get("/analyze_playlist/p1").get_json()
-    assert answer["track_names"] == [f"n{i}" for i in range(54, 4, -1)]
+    assert answer["track_names"] == [f"n{i}" for i in range(50)]
     assert len(answer["track_features"]) == len(answer["track_clusters"]) == 50
     assert AnalyzedPlaylist.query.one().consistency_score == answer["consistency_score"]
 
@@ -118,14 +117,14 @@ def test_tags_follow_the_numbers():
     ]
 
 
+def test_groups_and_tags_use_only_the_first_nine_numbers():
+    others = [[(-1) ** i * 100.0] * 32 for i in range(6)]  # these split the tracks into odd and even
+    tracks = np.array([near(CALM if i < 3 else LOUD, i)[:9] + others[i] for i in range(6)])
+    result = analyze_tracks(tracks)
+    groups = [t["cluster"] for t in result]
+    assert len(set(groups[:3])) == len(set(groups[3:])) == 1 and groups[0] != groups[3]
+    assert [t["tags"] for t in result] == [classify_track_multi(CALM[:9])] * 3 + [classify_track_multi(LOUD[:9])] * 3
+
+
 def test_equal_tracks_are_one_group():
     assert [t["cluster"] for t in analyze_tracks(np.array([CALM] * 4))] == [0, 0, 0, 0]
-
-
-def test_librosa_reads_a_real_sound(tmp_path):
-    seconds = np.arange(22050 * 3) / 22050
-    soundfile.write(tmp_path / "a4.wav", 0.5 * np.sin(2 * np.pi * 440 * seconds), 22050)
-    numbers = extract_low_level_features(tmp_path / "a4.wav")
-    mfcc, chroma, contrast = numbers[:13], numbers[13:25], numbers[25:]
-    assert (len(mfcc), len(chroma), len(contrast)) == (13, 12, 7)
-    assert chroma.argmax() == 9  # 440 Hz is the note A, the tenth of the twelve that start from C

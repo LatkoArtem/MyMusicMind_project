@@ -34,7 +34,7 @@ def link(item):
     return item.get("external_urls", {}).get("spotify")
 
 
-@bp.route("/similar_artists/<artist_name>")
+@bp.route("/similar_artists/<path:artist_name>")  # path: a name may have a slash, like AC/DC
 def similar_artists(artist_name):
     names = [a["name"] for a in lastfm.similar_artists(artist_name, limit=12)]
     if not names:
@@ -47,7 +47,7 @@ def similar_artists(artist_name):
     return jsonify(list(found.values()))
 
 
-@bp.route("/artist_info/<info_type>/<value>")
+@bp.route("/artist_info/<info_type>/<path:value>")
 def artist_info(info_type, value):
     if info_type == "id":
         reply = spotify.call(f"artists/{value}")
@@ -84,7 +84,7 @@ def every(path, **params):
     return items
 
 
-@bp.route("/artist_latest_release/<artist_name>")
+@bp.route("/artist_latest_release/<path:artist_name>")
 def artist_latest_release(artist_name):
     artist = spotify.find_artist(artist_name)
     if not artist:
@@ -103,7 +103,7 @@ def genres(artist_name, track_name):
     return [tag["name"] for tag in tags if tag["name"] in ALLOWED_GENRES]
 
 
-@bp.route("/genre_evolution/<artist_name>")
+@bp.route("/genre_evolution/<path:artist_name>")
 def genre_evolution(artist_name):
     artist = spotify.find_artist(artist_name)
     if not artist:
