@@ -53,7 +53,7 @@ const PlaylistsPage = () => {
           viewMode={viewMode}
           onItemClick={(playlist) => navigate(`/playlists/${playlist.id}`)}
           getTitle={(playlist) => playlist.name}
-          getSubtitle={(playlist) => `${playlist.tracks.total} ${t("tracks-m")}`}
+          getSubtitle={({ tracks }) => (tracks.total === null ? "" : `${tracks.total} ${t("tracks-m")}`)}
           getImage={(playlist) => playlist.images?.[0]?.url}
         />
       )}

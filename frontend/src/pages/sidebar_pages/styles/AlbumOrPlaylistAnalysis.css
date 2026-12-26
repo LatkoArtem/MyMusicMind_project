@@ -1,6 +1,6 @@
 .album-analysis-container {
   display: flex;
-  flex-direction: row;
+  flex-wrap: wrap; /* the charts stand one above the other when there is no room for both */
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
@@ -16,7 +16,7 @@
 
 .audio-features,
 .tracks-clusters {
-  flex: 1;
+  flex: 1 1 320px;
   min-width: 0;
 }
 
@@ -91,6 +91,12 @@
   color: #ffffff;
 }
 
+.album-analysis-note {
+  margin: 10px 0 0;
+  color: #c5cae9;
+  font-size: 0.95rem;
+}
+
 .scatter-chart-container {
   border: 2px solid #394169;
   border-radius: 6px;
@@ -100,16 +106,10 @@
   padding-right: 20px;
 }
 
-.tooltip-box {
-  opacity: 0;
-  transition: opacity 0.2s ease-in-out;
-  pointer-events: none;
-  position: relative;
-}
-
-.tooltip-box.active {
-  opacity: 1;
-  pointer-events: auto;
+.shown-track {
+  min-height: 92px; /* the page does not jump when the text appears */
+  margin-top: 12px;
+  line-height: 1.4;
 }
 
 .recharts-surface:focus {

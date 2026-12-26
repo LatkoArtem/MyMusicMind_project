@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BrowserRouter as Router, Routes, Route, useNavigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 
@@ -30,6 +30,7 @@ function App() {
   const [loading, setLoading] = useState(true);
 
   const navigate = useNavigate();
+  const signInError = new URLSearchParams(useLocation().search).get("error");
   const { t } = useTranslation();
 
   const fetchProfile = async () => {
@@ -64,6 +65,7 @@ function App() {
     })
       .then(() => {
         setProfile(null);
+        localStorage.removeItem("recommendations");
         window.dispatchEvent(new Event("logout"));
         navigate("/");
       })
@@ -88,6 +90,11 @@ function App() {
       }}
     >
       {profile?.demo && <div className="demo-banner">{t("demo_banner")}</div>}
+      {signInError && (
+        <div className="demo-banner" role="alert">
+          {t([`sign_in_error.${signInError}`, "sign_in_error.other"])}
+        </div>
+      )}
       <Header profile={profile} onLogin={handleLogin} onLogout={handleLogout} loading={loading} />
 
       <main>
@@ -95,7 +102,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/TrackAlbumRatings" element={<TrackAlbumRatings profile={profile} />} />
           <Route path="/About" element={<About />} />
-          <Route path="/MyMusicTrends" element={<MyMusicTrends />} />
+          <Route path="/MyMusicTrends" element={<MyMusicTrends profile={profile} />} />
           <Route path="/Profile" element={<ProfilePage profile={profile} />} />
           <Route path="/HelpSupport" element={<HelpSupportPage />} />
 

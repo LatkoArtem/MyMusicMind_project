@@ -10,7 +10,6 @@ import {
   Scatter,
   XAxis,
   YAxis,
-  Tooltip,
 } from "recharts";
 import Select from "react-select";
 import { useTranslation } from "react-i18next";
@@ -59,12 +58,14 @@ const AlbumOrPlaylistAnalysis = ({
   trackFeatures = [],
   trackNames = [],
   trackClusters = [],
+  trackTotal = 0,
 }) => {
   const { t, i18n } = useTranslation();
 
   const [viewMode, setViewMode] = useState("album");
   const [selectedTrackIndex, setSelectedTrackIndex] = useState(0);
   const [scatterData, setScatterData] = useState([]);
+  const [shownTrack, setShownTrack] = useState(null);
   const [xDomain, setXDomain] = useState([0, 1]);
   const [yDomain, setYDomain] = useState([0, 1]);
 
@@ -137,7 +138,8 @@ const AlbumOrPlaylistAnalysis = ({
     const { cx, cy, payload } = props;
     const radius = 8;
     const fillColor = clusterColors[payload.cluster] || "#8884d8";
-    return <circle cx={cx} cy={cy} r={radius} fill={fillColor} />;
+    const isShown = shownTrack?.index === payload.index;
+    return <circle cx={cx} cy={cy} r={radius} fill={fillColor} stroke={isShown ? "#ffffff" : "none"} strokeWidth={2} />;
   };
 
   return (
@@ -157,7 +159,7 @@ const AlbumOrPlaylistAnalysis = ({
               onClick={() => setViewMode("track")}
               className={`album-analysis-button ${viewMode === "track" ? "active" : ""}`}
             >
-              {analysisLabel === "playlist" && trackFeatures.length > 50 ? t("trackTop50") : t("track")}
+              {t("track")}
             </button>
           </div>
         </div>
@@ -191,7 +193,7 @@ const AlbumOrPlaylistAnalysis = ({
 
         <div style={{ pointerEvents: "none" }}>
           <ResponsiveContainer width="100%" height={400}>
-            <RadarChart cx="50%" cy="50%" outerRadius="65%" data={data}>
+            <RadarChart cx="47%" cy="50%" outerRadius="55%" data={data}>
               <PolarGrid stroke="#c5cae9" />
               <PolarAngleAxis dataKey="feature" tick={{ fill: "#ffffff", fontWeight: 600, fontSize: 13 }} />
               <PolarRadiusAxis domain={[0, 1]} tick={false} axisLine={false} tickCount={5} />
@@ -225,7 +227,7 @@ const AlbumOrPlaylistAnalysis = ({
               <h3 className="album-analysis-title">{t("tracksClusters")}</h3>
             </div>
             <div className="scatter-chart-container">
-              <ResponsiveContainer width="100%" height={470}>
+              <ResponsiveContainer width="100%" height={400}>
                 <ScatterChart>
                   <XAxis
                     type="number"
@@ -245,49 +247,11 @@ const AlbumOrPlaylistAnalysis = ({
                     tick={false}
                     label={{ value: "energy", angle: -90, fill: "#c5cae9", fontSize: 13 }}
                   />
-                  <Tooltip
-                    cursor={false}
-                    isAnimationActive={false}
-                    formatter={(value, name) => [value.toFixed(3), name]}
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const p = payload[0].payload;
-                        return (
-                          <div className={`tooltip-box ${active ? "active" : ""}`}>
-                            <div
-                              style={{
-                                background: "#222",
-                                padding: 10,
-                                borderRadius: 6,
-                                color: "#fff",
-                                maxWidth: 250,
-                              }}
-                            >
-                              <strong>{p.name}</strong>
-                              <br />
-                              {t("cluster")}: {p.cluster}
-                              <br />
-                              {p.tags && p.tags.length > 0 && (
-                                <>
-                                  {t("tags")}:
-                                  <ul style={{ fontStyle: "italic" }}>
-                                    {p.tags.map((tag, i) => (
-                                      <li key={i}>{tag}</li>
-                                    ))}
-                                  </ul>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
                   <Scatter
                     name="Tracks"
                     data={scatterData}
                     shape={renderCustomPoint}
+                    onMouseEnter={(point) => setShownTrack(point.payload)}
                     onClick={(point) => {
                       setSelectedTrackIndex(point.payload.index);
                       setViewMode("track");
@@ -296,6 +260,24 @@ const AlbumOrPlaylistAnalysis = ({
                 </ScatterChart>
               </ResponsiveContainer>
             </div>
+            <div className="shown-track">
+              {shownTrack ? (
+                <>
+                  <strong>{shownTrack.name}</strong>
+                  <div>
+                    {t("cluster")} {shownTrack.cluster + 1}. {t("tags")}: {shownTrack.tags.join(", ")}
+                  </div>
+                </>
+              ) : (
+                t("pointAtDot")
+              )}
+            </div>
+            {trackFeatures.length < trackTotal && (
+              <p className="album-analysis-note">
+                {t("analysedTracks", { heard: trackFeatures.length, total: trackTotal })}{" "}
+                {analysisLabel === "playlists" && trackTotal > 50 && t("playlistLimit")}
+              </p>
+            )}
           </>
         )}
       </div>

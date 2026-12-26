@@ -6,15 +6,12 @@ import SidePanelWrapper from "./SidePanelWrapper";
 import { fetchLyrics } from "../../sidebar_pages/utils/fetchLyrics";
 import "../styles/RecommendationsButton.css";
 
-const RecommendationsButton = ({ topTracks, topArtists }) => {
+const RecommendationsButton = ({ owner, topTracks, topArtists }) => {
   const { t } = useTranslation();
   const [recommendations, setRecommendations] = useState(() => {
-    const saved = localStorage.getItem("recommendations");
-    return saved ? JSON.parse(saved) : { tracks: [], artists: [] };
-  });
-  const [lastUpdated, setLastUpdated] = useState(() => {
-    const saved = localStorage.getItem("recommendationsLastUpdated");
-    return saved ? new Date(saved) : null;
+    const saved = JSON.parse(localStorage.getItem("recommendations"));
+    // one browser may be used by several people, and the demo is a separate user too
+    return owner && saved?.owner === owner ? saved : { tracks: [], artists: [] };
   });
   const [loading, setLoading] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState(null);
@@ -29,12 +26,9 @@ const RecommendationsButton = ({ topTracks, topArtists }) => {
       const uniqueTracks = Array.from(new Map((data.tracks || []).map((t) => [t.id, t])).values());
       const uniqueArtists = Array.from(new Map((data.artists || []).map((a) => [a.id, a])).values());
 
-      setRecommendations({ tracks: uniqueTracks, artists: uniqueArtists });
-      const now = new Date();
-      setLastUpdated(now);
-
-      localStorage.setItem("recommendations", JSON.stringify({ tracks: uniqueTracks, artists: uniqueArtists }));
-      localStorage.setItem("recommendationsLastUpdated", now.toISOString());
+      const fresh = { owner, tracks: uniqueTracks, artists: uniqueArtists, updated: new Date().toISOString() };
+      setRecommendations(fresh);
+      localStorage.setItem("recommendations", JSON.stringify(fresh));
     } catch (err) {
       console.error("Failed to fetch recommendations:", err);
     } finally {
@@ -105,9 +99,9 @@ const RecommendationsButton = ({ topTracks, topArtists }) => {
           <button className="trends-periods-button" onClick={handleClick} disabled={loading}>
             {loading ? t("loading-recs") : t("getRecommendations")}
           </button>
-          {lastUpdated && (
+          {recommendations.updated && (
             <span className="recommendations-timestamp">
-              {t("lastUpdate")}: {lastUpdated.toLocaleString()}
+              {t("lastUpdate")}: {new Date(recommendations.updated).toLocaleString()}
             </span>
           )}
         </div>

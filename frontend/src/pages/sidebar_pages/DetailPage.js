@@ -89,11 +89,7 @@ const DetailPage = () => {
             signal: controller.signal,
           });
           if (!isMounted) return;
-          const playlistTracks = tracksRes.data.items
-            .map(({ track }) => track)
-            .filter(Boolean)
-            .slice(0, 50);
-          setItems(playlistTracks);
+          setItems(tracksRes.data.items.map(({ track }) => track).filter(Boolean));
 
           setIsAnalyzing(true);
           const analysisRes = await axios.get(`/analyze_playlist/${id}`, {
@@ -183,8 +179,8 @@ const DetailPage = () => {
           { label: t("artist"), value: details.artists.map((a) => a.name).join(", ") },
           { label: t("releaseDate"), value: details.release_date },
           { label: t("totalTracks"), value: details.total_tracks },
-          { label: t("label"), value: details.label || "N/A" },
-        ];
+          details.label && { label: t("label"), value: details.label },
+        ].filter(Boolean);
       case "artists":
         return [
           { label: t("genres"), value: details.genres?.join(", ") || "N/A" },
@@ -237,6 +233,7 @@ const DetailPage = () => {
         trackFeatures={trackFeatures}
         trackNames={trackNames}
         trackClusters={trackClusters}
+        trackTotal={new Set(items.map((item) => item.id)).size}
         similarArtists={similarArtists}
         {...(type === "artists" && { imageClassName: "artist-cover" })}
       />

@@ -7,7 +7,7 @@ import RecommendationsButton from "./components/RecommendationsButton";
 import "./styles/MyMusicTrends.css";
 import "../sidebar_pages/styles/MediaSidePanel.css";
 
-const MyMusicTrends = () => {
+const MyMusicTrends = ({ profile }) => {
   const { t } = useTranslation();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
@@ -152,7 +152,11 @@ const MyMusicTrends = () => {
             </div>
 
             <h2>{t("recommendations")}</h2>
-            <RecommendationsButton topTracks={topTracks.slice(0, 25)} topArtists={topArtists.slice(0, 10)} />
+            <RecommendationsButton
+              owner={profile?.id}
+              topTracks={topTracks.slice(0, 25)}
+              topArtists={topArtists.slice(0, 10)}
+            />
           </>
         )}
       </div>

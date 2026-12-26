@@ -21,11 +21,6 @@ const ProfilePage = ({ profile }) => {
           {t("displayName")}:
           <input type="text" value={profile?.display_name || ""} disabled />
         </label>
-
-        <label>
-          {t("email")}:
-          <input type="email" value={profile?.email || ""} disabled />
-        </label>
       </form>
     </div>
   );

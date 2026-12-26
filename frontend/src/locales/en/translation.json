@@ -1,5 +1,10 @@
 {
   "demo_banner": "Demo mode: the library, covers, lyrics, topics and audio numbers are invented. Nothing is sent to Spotify, YouTube or any other service.",
+  "sign_in_error": {
+    "access_denied": "Spotify was not allowed to share your library. Log in again to try once more.",
+    "no_profile": "Spotify did not send your profile. If this app is not yours, its owner has to add you in User Management of the Spotify dashboard.",
+    "other": "The sign-in with Spotify did not finish. Try again."
+  },
   "home": "Home",
   "track_album_ratings": "Track/Album Ratings",
   "about": "About",
@@ -77,12 +82,14 @@
 
   "audioFeatures": "Audio Features",
   "playlist": "Playlist",
-  "trackTop50": "Track (Top 50)",
   "consistency": "Consistency",
   "scoreLabel": "Score (from CHAOS to STYLE)",
-  "tracksClusters": "Tracks Clusters Visualization",
-  "cluster": "Cluster",
+  "tracksClusters": "Track groups",
+  "cluster": "Group",
   "tags": "Tags",
+  "pointAtDot": "Point at a dot to see the group and the tags of the track. Click it to see its own chart.",
+  "analysedTracks": "Analysed tracks: {{heard}} of {{total}}.",
+  "playlistLimit": "Only the first 50 tracks of a playlist are analysed.",
   "noData": "No analysis data available",
   "albumMeanFeatures": "Album Mean Features",
   "trackFeatures": "Track Features",
@@ -96,10 +103,13 @@
 
   "totalTracks": "Total tracks",
 
-  "backTo": "Back to",
+  "backTo": {
+    "albums": "Back to albums",
+    "playlists": "Back to playlists",
+    "artists": "Back to artists",
+    "podcasts": "Back to podcasts"
+  },
   "analyzing": "Analyzing",
-  "album-m": "album",
-  "playlist-m": "playlist",
   "searchingSimilarArtists": "Searching for similar artists...",
   "lastRelease": "Last Release",
   "loadingLatestRelease": "Loading latest release...",
@@ -144,6 +154,8 @@
   "owner": "Owner",
   "public": "Public",
   "collaborative": "Collaborative",
+  "yes": "yes",
+  "no": "no",
   "tracks": "Tracks",
   "publisher": "Publisher",
   "totalEpisodes": "Total episodes",
@@ -183,7 +195,7 @@
   "album_question": "What is 'Album Analysis'?",
   "album_answer": "Open an album or a playlist. The system downloads the audio from YouTube, gets nine sound features from ReccoBeats and more from librosa, and builds a radar chart. The consistency score measures how similar the tracks are.",
   "clustering_question": "How does track clustering work?",
-  "clustering_answer": "Album or playlist tracks are automatically grouped (KMeans), the number of clusters depends on the number of tracks. You see an interactive 2D chart where each point is a track, colored by cluster. Click or hover to see track details.",
+  "clustering_answer": "The tracks of an album or a playlist are grouped by sound (KMeans), and the number of groups is the one that separates them best. You see an interactive 2D chart where each point is a track, colored by group. Point at a track to see its tags, click it to see its own chart.",
   "ratings_question": "Where can I see my track and album ratings?",
   "ratings_answer": "In the 'Ratings' tab, you can view, edit, or add new ratings. All ratings are saved in the database for your profile.",
   "change_rating_question": "How can I change a track or album rating?",
@@ -200,7 +212,7 @@
 
   "period_short_term": "4 weeks",
   "period_medium_term": "6 months",
-  "period_long_term": "All time",
+  "period_long_term": "About a year",
   "my_top_music": "My music top",
   "top_artists": "Top artists",
   "top_tracks": "Top tracks",
@@ -231,10 +243,10 @@
   "quick": {
     "rate": { "title": "Rate a track or album", "desc": "Quickly add a rating and save it to your list." },
     "myRatings": { "title": "My ratings", "desc": "Browse your album and track ratings." },
-    "profile": { "title": "Profile", "desc": "Your name, email and picture from Spotify." },
+    "profile": { "title": "Profile", "desc": "Your name and picture from Spotify." },
     "tops": {
       "title": "Tops & recommendations",
-      "desc": "Top artists and tracks for 4 weeks, 6 months and all time, and recommendations."
+      "desc": "Top artists and tracks for 4 weeks, 6 months and about a year, and recommendations."
     }
   },
   "library": {

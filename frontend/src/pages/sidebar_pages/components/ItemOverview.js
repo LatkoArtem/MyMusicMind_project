@@ -21,6 +21,7 @@ const ItemOverview = ({
   trackFeatures = [],
   trackNames = [],
   trackClusters = [],
+  trackTotal = 0,
   similarArtists = null,
   isLoading = false,
 }) => {
@@ -118,7 +119,7 @@ const ItemOverview = ({
   return (
     <div className="playlist-overview">
       <button className="back-button" onClick={onBack}>
-        ⬅ {t("backTo")} {backLabel}
+        ⬅ {t(`backTo.${backLabel}`)}
       </button>
 
       {isLoading ? (
@@ -166,6 +167,7 @@ const ItemOverview = ({
                 trackFeatures={trackFeatures}
                 trackNames={trackNames}
                 trackClusters={trackClusters}
+                trackTotal={trackTotal}
               />
             ) : (
               analysisLabel !== "artists" &&
