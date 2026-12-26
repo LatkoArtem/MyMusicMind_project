@@ -1,155 +1,117 @@
-# 🎵 MyMusicMind
+<p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/header.webp">
+  <img src="assets/header-motion.webp" alt="MyMusicMind: a pulsar with its magnetic field, drawn with the project's own code" width="100%">
+</picture>
+</p>
 
-**MyMusicMind** is an innovative music web application that combines
-Spotify, AI, and analytics to give deeper insights into music,
-favorite tracks, and listener preferences.
+Reads your Spotify library and shows what is behind your taste: how an album or a playlist sounds, which of its tracks belong together, what the songs are about. It is for people who want to look at their own music from the side. The interface is in English and Ukrainian.
 
-Video demo of my site: https://youtu.be/nrMMoIYKEvk  
----
+Without Spotify keys it starts in demo mode with an invented library. All screenshots here show the demo.
 
-## ✨ Features
+<img src="assets/screens/library.webp" alt="Liked songs page: twelve invented songs in a grid, a search field and a bar at the top that says this is demo mode" width="100%">
 
-### 🔑 Authentication & Profile
-- Login & logout via **Spotify OAuth**
-- Persistent login state (with loading state)
-- User profile with avatar, description, email, and account type
-- Multilingual support (**i18n**, language stored in DB) EN/UA
-- Dropdown menu with Profile, Settings, Help & Support
+> [!NOTE]
+> This project is not affiliated with Spotify. With real keys it downloads audio from YouTube for analysis, and the terms of YouTube do not allow that. The demo downloads nothing.
 
-### 🎨 Interface
-- **Home** page with hero section and quick actions
-- Header, Footer, responsive sidebar with navigation
-- Pages:
-  - Liked tracks, albums, playlists, artists, podcasts, episodes
-  - Playlist & album pages with track navigation
-  - Album/Playlist/Artist details
-  - Top Tracks & Recommendations (with SidePanel for details + lyrics)
-  - Ratings (rate tracks/albums)
-  - About + Help & Support (FAQ + contact form)
+<img src="assets/divider.webp" alt="" width="100%">
 
-### 🎼 Lyrics
-- Fetch lyrics (via Genius API)
-- Parser that removes section labels (clean lyrics)
-- Display lyrics in the SidePanel
-- Cache lyrics temporarily
+## What you can do with it
 
-### 🧠 AI Analysis
-- Thematic lyrics analysis with LLM (Groq)
-- Extracts 3 key topics per track
-- Results stored in PostgreSQL DB
+- Browse liked songs, playlists, albums, artists, podcasts and episodes, search them and switch between a grid and a list.
+- Open an album or a playlist to see its sound on a radar chart and how similar its tracks are, in percent.
+- See the tracks in groups found by KMeans. Point at a dot to read the tags of the track, click it to see its own chart.
+- Read the lyrics of a song and get three words about its topics.
+- Open an artist to see the latest release, similar artists, and how many tracks of which genres came out each year.
+- See your top artists and tracks for 4 weeks, 6 months and all time, and ask for recommendations.
+- Rate a track or an album with five marks from 1 to 10. They make a score of up to 90.
 
-### 📊 Album & Playlist Analysis
-- Download track audio files via YouTube
-- Extract audio features (high-level + low-level) using **librosa / Essentia**
-- Visualize high-level audio features in a **spider (radar) chart**
-- Calculate **consistency score** (stylistic coherence of album)
-- Cache results in DB
-- Toggle between album/playlist-level and track-level analysis
+<img src="assets/screens/album.webp" alt="Album page Paper Weather: a radar chart of nine sound features, consistency 89.80%, and ten tracks as dots in two groups" width="100%">
 
-### 🎯 Track Clustering
-- Automatic clustering (KMeans) of album/playlist tracks
-- Dynamic number of clusters (square root rule)
-- Interactive scatter plot:
-  - each track = a point, colored by cluster
-  - click/hover → track details + tags (style, mood, use cases)
+<img src="assets/screens/groups.webp" alt="Playlist page Late Shift: tracks as dots coloured by group, the tags of the track Bassline for Breakfast and its own radar chart" width="100%">
 
-### 🎤 Artist Analysis
-- Detailed artist information
-- Latest releases & similar artists
-- Genre Evolution Chart: year-by-year genre dynamics
+## How it is built
 
----
+```mermaid
+flowchart LR
+  A["Library<br/>Spotify"]:::warm --> B["Audio<br/>yt-dlp"]:::soft --> C["Sound in numbers<br/>ReccoBeats, librosa"]:::soft --> D["Groups and tags<br/>KMeans"]:::soft --> E["Charts<br/>React"]:::cool
+  classDef warm fill:#0C0F18,stroke:#FF4A1C,color:#F4F6FF
+  classDef soft fill:#0C0F18,stroke:#FFB35C,color:#F4F6FF
+  classDef cool fill:#0C0F18,stroke:#2F6BFF,color:#F4F6FF
+```
 
-## 🛠 Tech Stack
+Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the similarity uses all 41. The number of groups is the one with the best silhouette score. The result is saved in the database, so an album is analysed once.
 
-**Frontend:**
-- React
-- TailwindCSS + shadcn/ui
-- Recharts & interactive charts
-- i18n (EN/UA)
+| Part | Built with | Where |
+|---|---|---|
+| Interface | React, Recharts, i18next | `frontend/src` |
+| Server | Flask | `backend/app.py`, `backend/routes` |
+| Sound analysis | librosa, scikit-learn, ReccoBeats API | `backend/features_extractor.py`, `backend/cluster_tracks.py` |
+| Lyrics and topics | lyrics.ovh, a language model on Groq | `backend/routes/lyrics.py`, `backend/groq_client.py` |
+| Similar music, biographies, genres | Last.fm | `backend/lastfm.py` |
+| Demo library | invented data | `backend/demo.py` |
+| Data | SQLite or PostgreSQL, SQLAlchemy | `backend/models.py` |
 
-**Backend:**
-- Flask (Python)
-- SQLAlchemy + PostgreSQL
-- Flask-Session
-- Gunicorn (prod)
-- Docker + Render (prod)
+## Run it
 
-**Integrations:**
-- Spotify Web API
-- Genius (lyrics)
-- Groq (LLM analysis)
-- YouTube-dlp (track downloads)
-- Essentia / librosa (audio analysis)
+You need Python 3.12 and Node 22 or newer.
 
----
-
-## ⚙️ Local Setup
-
-### 1. Clone repository
 ```bash
-git clone https://github.com/LatkoArtem/MyMusicMind_project.git
+git clone https://github.com/LatkoArtem/MyMusicMind_project
 cd MyMusicMind_project
+cd frontend && npm ci && npm run build && cd ..
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r backend/requirements.txt
+python backend/app.py
 ```
 
-### 2. Configure .env (inside backend/)
-```env
-SPOTIFY_CLIENT_ID=xxx
-SPOTIFY_CLIENT_SECRET=xxx
-SPOTIFY_REDIRECT_URI=http://localhost:5000/callback
-DATABASE_URL=postgresql://user:password@localhost:5432/mymusicmind
-GENIUS_API_TOKEN=xxx
-GROQ_API_KEY=xxx
-```
+Open http://127.0.0.1:5000. The bar at the top says that this is a demo. Artists, songs, covers, lyrics, topics and audio numbers are invented, and nothing leaves your computer. Grouping, tags, similarity and ratings are calculated by the same code as with real keys.
 
-### 3. Run backend
+Or with Docker:
+
 ```bash
-cd backend
-venv\Scripts\activate   # (for Windows, if using venv)
-python app.py           # or flask run
+docker build -f backend/Dockerfile -t mymusicmind .
+docker run -p 5000:5000 mymusicmind
 ```
 
-### 4. Run frontend
+### With your own library
+
+1. Create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard) and add `http://127.0.0.1:5000/callback` as a redirect URI.
+2. Copy `backend/.env.example` to `backend/.env` and set `CLIENT_ID` and `CLIENT_SECRET`. For topics add `GROQ_API_KEY`, for artist pages and recommendations `LASTFM_API_KEY`.
+3. Install ffmpeg. It is needed only for the analysis of real audio.
+4. Start the server again and open the same address.
+
+The same file explains the other variables: `REDIRECT_URI`, `GROQ_MODEL`, `DATABASE_URL`, `FLASK_ENV`, `SECRET_KEY`, `HOST`, `PORT`, `DEMO_MODE` and `YOUTUBE_COOKIES_FILE`.
+
+## Tests
+
+With the same virtual environment:
+
 ```bash
-cd frontend
-npm start
+pip install -r backend/requirements-dev.txt
+python -m pytest
 ```
 
-Now:
-- API → `http://127.0.0.1:8888`  
-- UI → `http://127.0.0.1:3000`
+The tests go through the routes with invented answers of every outside service. A request that a test did not describe fails it. GitHub Actions runs them on SQLite and on PostgreSQL, builds the interface and starts the demo from the Docker image.
 
----
+What was checked and how:
 
-## 🌍 Deployment recommendation for Render
+- Demo mode: every page in a browser, on a desktop and a phone screen, and in the tests.
+- Sound numbers: music synthesized for this check went through ffmpeg, the live ReccoBeats API and librosa.
+- Lyrics: live requests to lyrics.ovh.
+- Spotify, Last.fm and Groq: only with stubs. No live account was used for this version.
+- Download from YouTube: not checked.
 
-- Create a Web Service on Render
-- Create and provide Dockerfile
-- Add required ENV variables
-- Deploy
+## What it does not do yet
 
-## 📈 Usage
+- Nobody has signed in with a real Spotify account in this version. According to its documentation, Spotify gives new apps less data since February 2026, for example no follower counts. The code expects this, but only stubs have confirmed it.
+- The first analysis is slow: every track is downloaded, with a pause after each. A playlist is limited to 50 tracks.
+- A user can ask for the topics of 10 new songs a day.
+- The older hosted version is offline.
 
-- Log in with Spotify
-- Explore tracks, playlists, albums, artists, podcasts
-- View lyrics and AI-extracted topics
-- Analyze albums (spider chart + consistency score)
-- Explore clusters of tracks (scatter plot)
-- View artist genre evolution
-- Rate music in the Ratings tab
-- Switch languages (EN / UA)
+This [video](https://youtu.be/nrMMoIYKEvk) shows an earlier version with a real library.
 
----
+## License
 
-## 🗺 Roadmap
-
-- [ ] Recommendations based on extracted topics
-- [ ] Artist style comparison
-- [ ] New visualizations (heatmap, timelines)
-- [ ] Public API access
-
----
-
-## 📜 License
-
-MIT License © 2025 Artem Latko
+MIT, see [LICENSE](LICENSE).
