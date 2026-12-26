@@ -1,4 +1,5 @@
-"""The way from a song to 41 numbers. Only YouTube and ReccoBeats are replaced, and ffmpeg is not needed."""
+"""The way from a song to 41 numbers. YouTube and ReccoBeats are replaced, and the parts of a song are written
+as WAV and not as MP3, so that the tests do not need ffmpeg."""
 import io
 import os
 

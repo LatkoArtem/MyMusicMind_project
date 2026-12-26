@@ -40,7 +40,7 @@ def playlists():
 
 
 def with_tracks(playlist):
-    """Since February 2026 Spotify calls the list of tracks "items" and sends it only to the owner."""
+    """Since February 2026 Spotify calls the list of tracks "items". It leaves the list out for its own editorial playlists."""
     return playlist | {"tracks": playlist.get("tracks") or playlist.get("items") or {"total": None}}
 
 

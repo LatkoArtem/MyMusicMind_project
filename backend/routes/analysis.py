@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import time
+from itertools import islice
 
 import numpy as np
 from flask import Blueprint, jsonify
@@ -37,10 +38,10 @@ def answer(key, summary, rows, cached):
     })
 
 
-def saved(key, item_id):
-    summary_table, track_table = TABLES[key]
-    summary = db.session.get(summary_table, item_id)
-    return summary and answer(key, summary, track_table.query.filter_by(**{key: item_id}).all(), cached=True)
+def heard_before(track_ids):
+    """The numbers of a track are the same in every album and playlist, so its audio is downloaded once."""
+    return {row.track_id: json.loads(row.features)
+            for _, table in TABLES.values() for row in table.query.filter(table.track_id.in_(track_ids))}
 
 
 def track_features(track):
@@ -57,18 +58,27 @@ def track_features(track):
 
 
 def analyze(key, item_id, tracks):
-    # A track without sound is left out together with its name, so names and numbers stay in step
-    heard = []
-    for number, track in enumerate(tracks, 1):
-        logging.info("Track %d of %d", number, len(tracks))
+    """tracks is what Spotify lists now, by id. A saved result is shown only if it was made from exactly these tracks."""
+    summary_table, track_table = TABLES[key]
+    summary = db.session.get(summary_table, item_id)
+    saved = {row.track_id: row for row in track_table.query.filter_by(**{key: item_id})}
+    if summary and saved.keys() == tracks.keys():
+        return answer(key, summary, [saved[track_id] for track_id in tracks], cached=True)
+
+    # A track without sound is tried again at every visit. If that gets too slow, save the failure for a day
+    numbers = heard_before(tracks)
+    new = [track for track_id, track in tracks.items() if track_id not in numbers]
+    for place, track in enumerate(new, 1):
+        logging.info("New track %d of %d", place, len(new))
         vector = track_features(track)
         if vector is not None:
-            heard.append((track, vector.tolist()))
+            numbers[track["id"]] = vector.tolist()
+    # A track without sound is left out together with its name, so names and numbers stay in step
+    heard = [(track, numbers[track_id]) for track_id, track in tracks.items() if track_id in numbers]
     if not heard:
         return jsonify({"error": "No audio features extracted"}), 400
 
     vectors = [vector for _, vector in heard]
-    summary_table, track_table = TABLES[key]
     rows = [track_table(**{key: item_id}, track_id=track["id"], track_name=track["name"], features=json.dumps(vector),
                         cluster=group["cluster"], tags=json.dumps(group["tags"]))
             for (track, vector), group in zip(heard, analyze_tracks(np.array(vectors)))]
@@ -76,12 +86,12 @@ def analyze(key, item_id, tracks):
                             consistency_score=calculate_consistency_score(vectors))
     result = answer(key, summary, rows, cached=False)
     try:
-        for row in (*rows, summary):
-            db.session.merge(row)
+        track_table.query.filter_by(**{key: item_id}).delete()  # tracks that left the playlist must not stay
+        db.session.add_all(rows)
+        db.session.merge(summary)
         db.session.commit()
-    except IntegrityError:  # the same item was analysed in a parallel request
+    except IntegrityError:  # a parallel request has just saved the same item
         db.session.rollback()
-        return saved(key, item_id)
     return result
 
 
@@ -97,22 +107,17 @@ def all_tracks(path):
 
 @bp.route("/analyze_album/<album_id>")
 def analyze_album(album_id):
-    if known := saved("album_id", album_id):
-        return known
     tracks = all_tracks(f"albums/{album_id}/tracks")
     if tracks is None:
         return jsonify({"error": "Failed to get album tracks"}), 400
-    unique = {track["id"]: track for track in tracks if track.get("id") and track.get("artists")}
-    return analyze("album_id", album_id, list(unique.values()))
+    return analyze("album_id", album_id, {t["id"]: t for t in tracks if t.get("id") and t.get("artists")})
 
 
 @bp.route("/analyze_playlist/<playlist_id>")
 def analyze_playlist(playlist_id):
-    if known := saved("playlist_id", playlist_id):
-        return known
     entries = all_tracks(f"playlists/{playlist_id}/items")
     if entries is None:
         return jsonify({"error": "Failed to get playlist tracks"}), 400
     tracks = [playlist_entry(entry)["track"] for entry in entries]
     unique = {t["id"]: t for t in tracks if t and t.get("id") and t.get("name") and t.get("artists")}
-    return analyze("playlist_id", playlist_id, list(unique.values())[:PLAYLIST_LIMIT])
+    return analyze("playlist_id", playlist_id, dict(islice(unique.items(), PLAYLIST_LIMIT)))

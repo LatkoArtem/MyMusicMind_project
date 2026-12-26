@@ -6,7 +6,7 @@ import pytest
 from calculate_consistency_score import calculate_consistency_score, calculate_mean_feature_vector
 from cluster_tracks import analyze_tracks, classify_track_multi
 from conftest import SPOTIFY
-from models import AlbumTrackFeature, AnalyzedAlbum, AnalyzedPlaylist
+from models import AlbumTrackFeature, AnalyzedAlbum, AnalyzedPlaylist, PlaylistTrackFeature
 
 CALM = [0.9, 0.2, 0.1, 0.0, 0.1, -25.0, 0.04, 70.0, 0.2] + [0.0] * 32
 LOUD = [0.0, 0.8, 0.9, 0.0, 0.1, -4.0, 0.1, 150.0, 0.9] + [0.0] * 32
@@ -43,16 +43,53 @@ def test_album_is_grouped_by_sound(ann, album):
     assert os.listdir("audio_temp") == []
 
 
-def test_second_analysis_comes_from_the_database(ann, album, net):
+def test_second_analysis_comes_from_the_database(ann, album, audio):
     first = ann.get("/analyze_album/a1").get_json()
-    calls = len(net.calls)
-    second = ann.get("/analyze_album/a1").get_json()
-    assert second.pop("cached") is True and first.pop("cached") is False
-    order = lambda t: t["track_id"]
-    assert sorted(second.pop("track_features"), key=order) == sorted(first.pop("track_features"), key=order)
-    assert second["consistency_score"] == first["consistency_score"]
-    assert second["feature_vector"] == first["feature_vector"]
-    assert len(net.calls) == calls
+    audio.vectors = {}  # nothing can be downloaded any more
+    assert ann.get("/analyze_album/a1").get_json() == first | {"cached": True}
+
+
+def playlist_of(net, *names, status=200):
+    net.on(f"{SPOTIFY}/playlists/p1/items", {"items": [{"item": track(n)} for n in names], "next": None}, status)
+
+
+def test_track_of_an_analysed_album_is_not_downloaded_for_a_playlist(ann, album, net, audio):
+    numbers = {t["track_name"]: t["features"] for t in ann.get("/analyze_album/a1").get_json()["track_features"]}
+    audio.vectors = {}
+    playlist_of(net, "loud 1", "calm 1")
+    assert [t["features"] for t in ann.get("/analyze_playlist/p1").get_json()["track_features"]] == [numbers["loud 1"], numbers["calm 1"]]
+
+
+def test_changed_playlist_is_analysed_again(ann, album, net, audio):
+    playlist_of(net, "calm 1", "calm 2", "loud 1")
+    first = ann.get("/analyze_playlist/p1").get_json()
+    assert ann.get("/analyze_playlist/p1").get_json() == first | {"cached": True}
+
+    playlist_of(net, "loud 2", "calm 2", "loud 1")
+    audio.vectors = {"loud 2": audio.vectors["loud 2"]}  # the other two were heard before
+    second = ann.get("/analyze_playlist/p1").get_json()
+    assert (second["track_names"], second["cached"]) == (["loud 2", "calm 2", "loud 1"], False)
+    assert second["track_clusters"][0] == second["track_clusters"][2] != second["track_clusters"][1]
+    assert second["consistency_score"] == calculate_consistency_score([t["features"] for t in second["track_features"]])
+    assert ann.get("/analyze_playlist/p1").get_json() == second | {"cached": True}
+    assert PlaylistTrackFeature.query.count() == 3
+
+
+def test_saved_playlist_is_not_shown_to_a_user_who_cannot_open_it(ann, album, net):
+    playlist_of(net, "calm 1", "calm 2")
+    assert ann.get("/analyze_playlist/p1").status_code == 200
+    playlist_of(net, status=404)
+    answer = ann.get("/analyze_playlist/p1")
+    assert answer.status_code == 400 and "calm" not in answer.text
+
+
+def test_track_that_failed_is_tried_again(ann, album, audio):
+    calm = audio.vectors.pop("calm 2")
+    assert len(ann.get("/analyze_album/a1").get_json()["track_names"]) == 5
+    audio.vectors = {"calm 2": calm}
+    answer = ann.get("/analyze_album/a1").get_json()
+    assert (answer["track_names"], answer["cached"]) == (album, False)
+    assert ann.get("/analyze_album/a1").get_json() == answer | {"cached": True}
 
 
 def test_names_and_numbers_stay_in_step_when_a_track_has_no_audio(ann, album, audio):
@@ -99,7 +136,7 @@ def test_consistency_of_equal_opposite_and_single_tracks():
 
 
 def test_mean_vector_keeps_the_original_scale():
-    assert calculate_mean_feature_vector([[0.0, -10.0], [1.0, -20.0]]) == [0.5, -15.0]
+    assert calculate_mean_feature_vector([[0.0, -10.0], [0.0, -20.0], [1.0, -60.0]]) == [0.33333, -30.0]  # not the median
 
 
 def test_one_or_two_tracks_make_one_group():

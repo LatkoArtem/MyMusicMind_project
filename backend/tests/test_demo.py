@@ -42,6 +42,13 @@ def test_every_album_and_playlist_is_analysed(visitor):
             assert 0 < result["consistency_score"] < 1
 
 
+def test_number_of_groups_follows_the_sound(visitor):
+    """The two pictures in the README: four groups in the playlist, two in the album."""
+    groups = lambda path: len(set(get(visitor, path)["track_clusters"]))
+    assert groups(f"/analyze_playlist/{demo.ref('Late Shift')}") == 4
+    assert groups(f"/analyze_album/{demo.ref('Paper Weather')}") == 2
+
+
 def test_every_artist_page(visitor):
     for artist in get(visitor, "/artists")["items"]:
         name = artist["name"]

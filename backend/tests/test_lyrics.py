@@ -63,6 +63,12 @@ def test_ten_new_texts_a_day(ann, user, net):
     assert quota["requests_left"] == 0
     assert 86000 < quota["reset_seconds"] <= 86400
 
+    sign_in(ann, net, account_id="acc-bob")  # the limit is for each user
+    assert ann.get("/get_lyrics_quota").get_json()["requests_left"] == 10
+    assert ann.post("/analyze_lyrics", json={"lyrics": "text of Bob"}).status_code == 200
+    sign_in(ann, net)
+    assert ann.get("/get_lyrics_quota").get_json()["requests_left"] == 0
+
     UserLyricsTopic.query.update({"created_at": datetime.now(timezone.utc) - timedelta(days=2)})
     db.session.commit()
     assert ann.get("/get_lyrics_quota").get_json() == {"requests_left": 10, "reset_seconds": 0}
