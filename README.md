@@ -111,7 +111,7 @@ What was checked and how:
 - A user can ask for the topics of 10 new songs a day.
 - The older hosted version is offline.
 
-This [video](https://youtu.be/nrMMoIYKEvk) shows an earlier version with a real library.
+This [video](https://youtu.be/nrMMoIYKEvk) shows an earlier version.
 
 ## License
 
