@@ -151,7 +151,7 @@ const AlbumOrPlaylistAnalysis = ({
               onClick={() => setViewMode("album")}
               className={`album-analysis-button ${viewMode === "album" ? "active" : ""}`}
             >
-              {t("album")}
+              {label}
             </button>
             <button
               onClick={() => setViewMode("track")}
