@@ -107,7 +107,7 @@
 }
 
 .shown-track {
-  min-height: 92px; /* the page does not jump when the text appears */
+  min-height: 165px; /* room for ten tags, so the page does not jump while the mouse goes over the dots */
   margin-top: 12px;
   line-height: 1.4;
 }
