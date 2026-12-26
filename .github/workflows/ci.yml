@@ -60,7 +60,8 @@ jobs:
           curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:5000/profile | grep '"demo":true'
           curl -fsS http://127.0.0.1:5000/ | grep 'id="root"'
       - name: yt-dlp finds the JavaScript runtime that YouTube needs
-        run: docker run --rm mymusicmind yt-dlp -v 2>&1 | grep 'JS runtimes: deno'
+        run: |
+          docker run --rm mymusicmind yt-dlp -v 2>&1 | grep 'JS runtimes: deno'
       - name: With keys from backend/.env the container leaves the demo, keeps its database in the volume and ignores PORT
         run: |
           sed -E 's/^(CLIENT_ID|CLIENT_SECRET)=$/\1=invented/; s/^PORT=.*/PORT=4113/' backend/.env.example > backend/.env
