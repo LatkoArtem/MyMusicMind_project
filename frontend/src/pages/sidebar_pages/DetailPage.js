@@ -137,7 +137,7 @@ const DetailPage = () => {
         }
       } catch (error) {
         if (!axios.isCancel(error)) {
-          console.error("❌ " + t("errorLoadingDetailPage"), error);
+          console.error("❌ Error loading detail page:", error);
         }
         if (isMounted) setIsAnalyzing(false);
       }
@@ -149,7 +149,7 @@ const DetailPage = () => {
       isMounted = false;
       controller.abort();
     };
-  }, [type, id, t]);
+  }, [type, id]); // not t: a change of the language must not start the analysis again
 
   useEffect(() => {
     if (!items) return setFilteredItems([]);
