@@ -28,7 +28,7 @@ def test_rating_is_saved_and_changed(ann, spotify):
 def test_ratings_belong_to_their_author(app, ann, spotify):
     rating_id = ann.post("/api/ratings", json=RATING).get_json()["id"]
     bob = app.test_client()
-    sign_in(bob, spotify, "bob@example.com")
+    sign_in(bob, spotify, account_id="acc-bob")
     assert bob.get("/api/ratings").get_json() == []
     assert bob.patch(f"/api/ratings/{rating_id}", json={"scores": [1, 1, 1, 1, 1], "totalScore": 6}).status_code == 403
     assert app.test_client().patch(f"/api/ratings/{rating_id}", json={}).status_code == 401
@@ -36,7 +36,7 @@ def test_ratings_belong_to_their_author(app, ann, spotify):
 
 def test_two_people_rate_the_same_track(app, ann, spotify):
     bob = app.test_client()
-    sign_in(bob, spotify, "bob@example.com")
+    sign_in(bob, spotify, account_id="acc-bob")
     for person in (ann, bob):
         assert person.post("/api/ratings", json=RATING).status_code == 200
         assert len(person.get("/api/ratings").get_json()) == 1

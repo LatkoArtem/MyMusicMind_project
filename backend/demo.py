@@ -131,9 +131,9 @@ RATED = [("Slow Satellites", "album", [8, 9, 9, 10, 9]), ("Neon Umbrella", "trac
 
 def add_listener():
     """The id of the demo user. The first call creates the user with a few ratings."""
-    user = User.query.filter_by(email="demo@example.com").first()
+    user = User.query.filter_by(spotify_id="demo").first()
     if not user:
-        user = User(email="demo@example.com")
+        user = User(spotify_id="demo")
         db.session.add(user)
         db.session.flush()
         for name, kind, scores in RATED:

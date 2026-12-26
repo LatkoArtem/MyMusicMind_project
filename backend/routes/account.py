@@ -44,12 +44,14 @@ def callback():
     session["refresh_token"] = tokens.get("refresh_token")
 
     me = spotify.call("me")
-    email = me.json().get("email") if me.status_code == 200 else None
-    if not email:
+    me = me.json() if me.status_code == 200 else {}
+    spotify_id = me.get("account_id") or me.get("id")  # Spotify asks to link accounts by account_id and sends no email
+    if not spotify_id:
+        session.clear()
         return redirect("/?error=no_profile")
-    user = User.query.filter_by(email=email).first()
+    user = User.query.filter_by(spotify_id=spotify_id).first()
     if not user:
-        user = User(email=email)
+        user = User(spotify_id=spotify_id)
         db.session.add(user)
         db.session.commit()
     session["user_id"] = user.id
@@ -81,7 +83,7 @@ def profile():
             from_spotify = reply.json()
 
     return jsonify(from_spotify | {
-        "id": user.id, "email": user.email, "language": user.language, "viewMode": user.view_mode, "demo": demo.ENABLED})
+        "id": user.spotify_id, "language": user.language, "viewMode": user.view_mode, "demo": demo.ENABLED})
 
 
 @bp.route("/profile/settings", methods=["POST"])

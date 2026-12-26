@@ -8,6 +8,7 @@ import requests
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, session
 from flask_session import Session
+from sqlalchemy import inspect, text
 
 load_dotenv()
 
@@ -42,8 +43,18 @@ Session(app)
 for module in (account, library, lyrics, analysis, artists, ratings, trends):
     app.register_blueprint(module.bp)
 
-with app.app_context():
+
+def prepare_database():
     db.create_all()
+    # Earlier versions found users by email. One new column does not need a migration tool yet
+    if "spotify_id" not in {column["name"] for column in inspect(db.engine).get_columns("user")}:
+        db.session.execute(text('ALTER TABLE "user" ADD COLUMN spotify_id VARCHAR(64)'))
+        db.session.execute(text('CREATE UNIQUE INDEX user_spotify_id ON "user" (spotify_id)'))
+        db.session.commit()
+
+
+with app.app_context():
+    prepare_database()
     if demo.ENABLED:
         app.logger.warning("No Spotify keys: demo mode with an invented library. See backend/.env.example")
         demo.add_listener()

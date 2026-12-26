@@ -14,12 +14,13 @@ import numpy as np
 import pytest
 import requests
 
-import features_extractor
-import yt_download_audio
-
 
 class Audio:
-    """Track name -> feature vector. A name that is not here fails to download."""
+    """Track name -> feature vector. A name that is not here fails to download.
+
+    Stands in for the download and for the whole way from a file to numbers in the tests of routes.
+    test_sound.py runs the real functions.
+    """
     vectors = {}
 
     def download(self, name, artist, out_dir="audio_temp"):
@@ -35,12 +36,14 @@ class Audio:
 
 
 AUDIO = Audio()
-yt_download_audio.download_audio = AUDIO.download
-features_extractor.extract_features_from_full_track = AUDIO.extract
 time.sleep = lambda seconds: None
 
 from app import app as flask_app
 from models import User, db
+from routes import analysis
+
+analysis.download_audio = AUDIO.download
+analysis.extract_features_from_full_track = AUDIO.extract
 
 SPOTIFY = "https://api.spotify.com/v1"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
@@ -71,6 +74,8 @@ class Net:
         parts = urlsplit(url)
         address = f"https://{parts.netloc}{parts.path}"
         query = {k: v[0] for k, v in parse_qs(parts.query).items()} | (params or {})
+        if "files" in kwargs:  # the file is closed after the request
+            kwargs["files"] = {name: file.read() for name, file in kwargs["files"].items()}
         self.calls.append((address, query, kwargs))
         assert address in self.answers, f"unexpected request to {address}"
         queue = self.answers[address]
@@ -109,10 +114,10 @@ def client(app):
     return app.test_client()
 
 
-def sign_in(client, net, email="ann@example.com"):
+def sign_in(client, net, **profile):
     """The whole Spotify sign-in, from the button to the answer of /callback."""
     net.on(TOKEN_URL, {"access_token": "token-1", "refresh_token": "refresh-1"})
-    net.on(f"{SPOTIFY}/me", {"email": email, "display_name": "Ann", "product": "free", "language": "xx"})
+    net.on(f"{SPOTIFY}/me", {"account_id": "acc-ann", "id": "ann", "display_name": "Ann", "language": "xx"} | profile)
     query = parse_qs(urlsplit(client.get("/login").location).query)
     return client.get("/callback", query_string={"code": "abc", "state": query.get("state", [""])[0]})
 
@@ -125,4 +130,4 @@ def ann(client, net):
 
 @pytest.fixture
 def user(app, ann):
-    return User.query.filter_by(email="ann@example.com").one()
+    return User.query.filter_by(spotify_id="acc-ann").one()

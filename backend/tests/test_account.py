@@ -6,9 +6,11 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import requests
+from sqlalchemy import inspect, text
 
+from app import prepare_database
 from conftest import SPOTIFY, TOKEN_URL, sign_in
-from models import User
+from models import User, db
 
 
 def test_login_sends_the_user_to_spotify(client):
@@ -22,10 +24,42 @@ def test_login_sends_the_user_to_spotify(client):
 
 def test_sign_in_creates_the_user_once(client, app, net):
     sign_in(client, net)
-    sign_in(client, net)
+    sign_in(client, net, display_name="Ann with a new name", id="renamed")  # only account_id never changes
     assert User.query.count() == 1
     profile = client.get("/profile").get_json()
-    assert (profile["email"], profile["language"], profile["display_name"]) == ("ann@example.com", "en", "Ann")
+    assert (profile["id"], profile["language"], profile["display_name"]) == ("acc-ann", "en", "Ann with a new name")
+
+
+def test_two_accounts_are_two_users(client, net):
+    sign_in(client, net)
+    sign_in(client, net, account_id="acc-bob")
+    assert {user.spotify_id for user in User.query} == {"acc-ann", "acc-bob"}
+
+
+def test_profile_without_account_id(client, net):
+    assert sign_in(client, net, account_id=None).location == "/"
+    assert client.get("/profile").get_json()["id"] == "ann"
+
+
+def test_spotify_does_not_give_the_profile(client, net):
+    """403 is the answer for a user whom the owner of the app has not added in the dashboard."""
+    sign_in(client, net)
+    client.post("/logout")
+    state = parse_qs(urlsplit(client.get("/login").location).query)["state"][0]
+    net.on(f"{SPOTIFY}/me", {}, 403)
+    assert client.get(f"/callback?code=abc&state={state}").location == "/?error=no_profile"
+    assert client.get("/albums").status_code == 401
+
+
+def test_database_of_an_earlier_version_gets_the_new_column(app):
+    db.drop_all()
+    db.session.execute(text('CREATE TABLE "user" (id INTEGER PRIMARY KEY, email VARCHAR(120) UNIQUE, language VARCHAR(4), view_mode VARCHAR)'))
+    db.session.execute(text("INSERT INTO \"user\" (id, email, language) VALUES (7, 'ann@example.com', 'uk')"))
+    db.session.commit()
+    prepare_database()
+    prepare_database()
+    assert "spotify_id" in {column["name"] for column in inspect(db.engine).get_columns("user")}
+    assert (User.query.one().id, User.query.one().language, User.query.one().spotify_id) == (7, "uk", None)
 
 
 def test_callback_without_login_is_refused(client, net):

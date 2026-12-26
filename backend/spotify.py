@@ -15,7 +15,7 @@ REDIRECT_URI = os.getenv("REDIRECT_URI")
 API = "https://api.spotify.com/v1"
 AUTH_URL = "https://accounts.spotify.com/authorize"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
-SCOPE = "user-read-private user-read-email user-library-read playlist-read-private playlist-read-collaborative user-follow-read user-read-playback-position user-top-read"
+SCOPE = "user-read-private user-library-read playlist-read-private playlist-read-collaborative user-follow-read user-read-playback-position user-top-read"
 
 
 def need_token():

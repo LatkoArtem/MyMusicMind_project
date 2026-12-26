@@ -21,7 +21,7 @@ def get(client, path):
 
 def test_visitor_is_signed_in_and_told_that_it_is_a_demo(visitor):
     profile = get(visitor, "/profile")
-    assert (profile["demo"], profile["display_name"], profile["email"]) == (True, "Demo Listener", "demo@example.com")
+    assert (profile["demo"], profile["display_name"], profile["id"]) == (True, "Demo Listener", "demo")
 
 
 @pytest.mark.parametrize("path", ["liked-songs", "playlists", "albums", "artists", "podcasts", "my-episodes"])
