@@ -1,13 +1,15 @@
 """Every outside service is replaced: a request that a test did not describe fails that test."""
 import os
+import tempfile
 import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+FOLDER = tempfile.TemporaryDirectory()  # a real file, as in the app: in-memory SQLite has one connection for all threads
 os.environ.update(
     CLIENT_ID="client", CLIENT_SECRET="secret", REDIRECT_URI="http://127.0.0.1:5000/callback",
     LASTFM_API_KEY="lastfm", GROQ_API_KEY="groq", SECRET_KEY="test", FLASK_ENV="", DEMO_MODE="",
-    DATABASE_URL=os.getenv("TEST_DATABASE_URL", "sqlite://"),
+    DATABASE_URL=os.getenv("TEST_DATABASE_URL", f"sqlite:///{FOLDER.name}/test.db"),
 )
 
 import numpy as np
@@ -21,18 +23,19 @@ class Audio:
     Stands in for the download and for the whole way from a file to numbers in the tests of routes.
     test_sound.py runs the real functions.
     """
-    vectors = {}
+    vectors, asked, folders = {}, [], []
 
-    def download(self, name, artist, out_dir="audio_temp"):
+    def download(self, name, artist, folder):
+        self.asked.append(name)
+        self.folders.append(Path(folder))
         if name not in self.vectors:
             return None
-        path = Path(out_dir) / f"{name}.mp3"
-        path.parent.mkdir(exist_ok=True)
-        path.write_bytes(b"sound")
+        path = Path(folder) / "audio.mp3"
+        path.write_text(name)
         return str(path)
 
     def extract(self, path, delay_sec=1.0):
-        return np.array(self.vectors[Path(path).stem], dtype=float)
+        return np.array(self.vectors[Path(path).read_text()], dtype=float)
 
 
 AUDIO = Audio()
@@ -93,7 +96,7 @@ def net(monkeypatch):
 
 @pytest.fixture
 def audio():
-    AUDIO.vectors = {}
+    AUDIO.vectors, AUDIO.asked, AUDIO.folders = {}, [], []
     return AUDIO
 
 
@@ -107,6 +110,7 @@ def app(tmp_path, monkeypatch):
         yield flask_app
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()  # Windows does not delete a file that is open
 
 
 @pytest.fixture

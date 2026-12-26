@@ -1,7 +1,8 @@
 """How an album or a playlist sounds: audio numbers, a consistency score, groups and tags."""
 import json
 import logging
-import os
+import tempfile
+import threading
 import time
 from itertools import islice
 
@@ -14,7 +15,7 @@ import spotify
 from calculate_consistency_score import calculate_consistency_score, calculate_mean_feature_vector
 from cluster_tracks import analyze_tracks
 from features_extractor import extract_features_from_full_track
-from models import AlbumTrackFeature, AnalyzedAlbum, AnalyzedPlaylist, PlaylistTrackFeature, db
+from models import AlbumTrackFeature, AnalyzedAlbum, AnalyzedPlaylist, PlaylistTrackFeature, TrackSound, db
 from routes.library import playlist_entry
 from yt_download_audio import download_audio
 
@@ -23,6 +24,7 @@ bp.before_request(spotify.need_token)
 
 TABLES = {"album_id": (AnalyzedAlbum, AlbumTrackFeature), "playlist_id": (AnalyzedPlaylist, PlaylistTrackFeature)}
 PLAYLIST_LIMIT = 50  # the interface names this number in "playlistLimit"
+LOCKS = {}  # ponytail: one lock per track inside one process, the Dockerfile starts one. More need a lock in the database
 
 
 def answer(key, summary, rows, cached):
@@ -38,23 +40,28 @@ def answer(key, summary, rows, cached):
     })
 
 
-def heard_before(track_ids):
-    """The numbers of a track are the same in every album and playlist, so its audio is downloaded once."""
-    return {row.track_id: json.loads(row.features)
-            for _, table in TABLES.values() for row in table.query.filter(table.track_id.in_(track_ids))}
+def listen(track):
+    """The numbers of a track, or None when it has no sound.
 
-
-def track_features(track):
+    They are the same in every album and playlist, and they are saved at once, so the audio is downloaded once. A second
+    page that needs the same track waits for them, and an interrupted analysis goes on from the track where it stopped.
+    """
+    track_id = track["id"]
     if demo.ENABLED:
-        return demo.features(track["id"])
-    path = download_audio(track["name"], track["artists"][0]["name"])
-    if not path:
-        return None
-    try:
-        return extract_features_from_full_track(path)
-    finally:
-        os.remove(path)
-        time.sleep(2.5)  # a pause between downloads
+        return demo.features(track_id).tolist()
+    with LOCKS.setdefault(track_id, threading.Lock()):
+        if known := db.session.get(TrackSound, track_id):
+            return json.loads(known.features)
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            path = download_audio(track["name"], track["artists"][0]["name"], folder)
+            vector = extract_features_from_full_track(path) if path else None
+        if path:
+            time.sleep(2.5)  # a pause between downloads
+        if vector is None:
+            return None
+        db.session.add(TrackSound(track_id=track_id, features=json.dumps(vector.tolist())))
+        db.session.commit()
+        return vector.tolist()
 
 
 def analyze(key, item_id, tracks):
@@ -66,15 +73,12 @@ def analyze(key, item_id, tracks):
         return answer(key, summary, [saved[track_id] for track_id in tracks], cached=True)
 
     # A track without sound is tried again at every visit. If that gets too slow, save the failure for a day
-    numbers = heard_before(tracks)
-    new = [track for track_id, track in tracks.items() if track_id not in numbers]
-    for place, track in enumerate(new, 1):
-        logging.info("New track %d of %d", place, len(new))
-        vector = track_features(track)
-        if vector is not None:
-            numbers[track["id"]] = vector.tolist()
-    # A track without sound is left out together with its name, so names and numbers stay in step
-    heard = [(track, numbers[track_id]) for track_id, track in tracks.items() if track_id in numbers]
+    heard = []
+    for place, track in enumerate(tracks.values(), 1):
+        logging.info("Track %d of %d", place, len(tracks))
+        vector = listen(track)
+        if vector is not None:  # a track without sound is left out with its name, so names and numbers stay in step
+            heard.append((track, vector))
     if not heard:
         return jsonify({"error": "No audio features extracted"}), 400
 

@@ -1,12 +1,13 @@
-import os
+import threading
 
 import numpy as np
 import pytest
 
 from calculate_consistency_score import calculate_consistency_score, calculate_mean_feature_vector
 from cluster_tracks import analyze_tracks, classify_track_multi
-from conftest import SPOTIFY
+from conftest import SPOTIFY, sign_in
 from models import AlbumTrackFeature, AnalyzedAlbum, AnalyzedPlaylist, PlaylistTrackFeature
+from routes import analysis
 
 CALM = [0.9, 0.2, 0.1, 0.0, 0.1, -25.0, 0.04, 70.0, 0.2] + [0.0] * 32
 LOUD = [0.0, 0.8, 0.9, 0.0, 0.1, -4.0, 0.1, 150.0, 0.9] + [0.0] * 32
@@ -40,7 +41,12 @@ def test_album_is_grouped_by_sound(ann, album):
     assert answer["feature_vector"][0] == pytest.approx(0.4525, abs=1e-4)
     assert 0 < answer["consistency_score"] < 1
     assert answer["cached"] is False
-    assert os.listdir("audio_temp") == []
+
+
+def test_audio_does_not_stay_on_the_disk(ann, album, audio):
+    del audio.vectors["calm 2"]
+    ann.get("/analyze_album/a1")
+    assert len(audio.folders) == 6 and not any(folder.exists() for folder in audio.folders)
 
 
 def test_second_analysis_comes_from_the_database(ann, album, audio):
@@ -58,6 +64,42 @@ def test_track_of_an_analysed_album_is_not_downloaded_for_a_playlist(ann, album,
     audio.vectors = {}
     playlist_of(net, "loud 1", "calm 1")
     assert [t["features"] for t in ann.get("/analyze_playlist/p1").get_json()["track_features"]] == [numbers["loud 1"], numbers["calm 1"]]
+
+
+@pytest.mark.parametrize("second_page", ["/analyze_album/a1", "/analyze_playlist/p1"])
+def test_two_pages_at_once_download_each_track_once(app, ann, album, net, audio, monkeypatch, second_page):
+    """The same page reloaded during its first analysis, or another page with the same tracks."""
+    playlist_of(net, *album)
+    other = app.test_client()
+    sign_in(other, net)
+    together = threading.Barrier(2)
+
+    def slow_download(*args):
+        try:
+            together.wait(timeout=2)  # goes on at once if both pages download, and that is the mistake
+        except threading.BrokenBarrierError:
+            pass
+        return audio.download(*args)
+
+    monkeypatch.setattr(analysis, "download_audio", slow_download)
+    answers = []
+    pages = [threading.Thread(target=lambda client=client, path=path: answers.append(client.get(path).get_json()))
+             for client, path in ((ann, "/analyze_album/a1"), (other, second_page))]
+    for page in pages:
+        page.start()
+    for page in pages:
+        page.join()
+    assert sorted(audio.asked) == sorted(album)
+    assert answers[0]["track_names"] == album and answers[0]["track_features"] == answers[1]["track_features"]
+
+
+def test_interrupted_analysis_goes_on_from_the_same_track(ann, album, audio):
+    good, audio.vectors["loud 1"] = audio.vectors["loud 1"], "breaks the analysis"
+    assert ann.get("/analyze_album/a1").status_code == 500
+    audio.vectors["loud 1"] = good
+    audio.asked.clear()
+    assert ann.get("/analyze_album/a1").get_json()["track_names"] == album
+    assert audio.asked == ["loud 1", "loud 2", "loud 3"]
 
 
 def test_changed_playlist_is_analysed_again(ann, album, net, audio):

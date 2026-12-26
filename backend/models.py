@@ -19,6 +19,11 @@ class UserLyricsTopic(db.Model):
     topic3 = db.Column(db.String(64))
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
+class TrackSound(db.Model):
+    """The numbers of one track, saved as soon as they are known."""
+    track_id = db.Column(db.String(128), primary_key=True)
+    features = db.Column(db.Text, nullable=False)  # JSON
+
 class AnalyzedAlbum(db.Model):
     album_id = db.Column(db.String(128), primary_key=True)
     features = db.Column(db.Text)  # збережені фічі про трек у вигляді JSON для альбомів

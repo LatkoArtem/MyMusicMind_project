@@ -76,32 +76,31 @@ def test_librosa_reads_a_real_sound(tmp_path):
     assert chroma.argmax() == 9  # 440 Hz is the note A, the tenth of the twelve that start from C
 
 
-class YouTube:
-    """In place of yt_dlp.YoutubeDL."""
+class YouTube(yt_dlp.YoutubeDL):
+    """The real yt-dlp chooses the name of the file, by the rules for Windows. Only the download is replaced."""
     asked, has_the_song = [], True
 
     def __init__(self, options):
-        self.path = options["outtmpl"]
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *error):
-        pass
+        super().__init__(options | {"windowsfilenames": True})
 
     def download(self, queries):
         self.asked.extend(queries)
         if not self.has_the_song:
             raise yt_dlp.utils.DownloadError("not found")
-        with open(f"{self.path}.mp3", "wb") as file:
+        path = self.prepare_filename({"id": "1", "title": "A video", "ext": "webm"})
+        with open(yt_dlp.utils.replace_extension(path, "mp3", "webm"), "wb") as file:
             file.write(b"sound")
 
 
-def test_download_searches_by_song_and_artist(tmp_path, monkeypatch):
+@pytest.mark.parametrize("song, artist", [("Losing My Religion", "R.E.M."), ("Back/Black", "AC/DC"), ("100% Pure Love", "fun.")])
+def test_download_searches_by_song_and_artist(tmp_path, monkeypatch, song, artist):
     monkeypatch.setattr(yt_dlp, "YoutubeDL", YouTube)
-    path = download_audio("Back/Black", "AC/DC", out_dir=str(tmp_path / "audio"))
-    assert YouTube.asked[-1] == "ytsearch1:Back/Black AC/DC audio"
-    assert os.path.basename(path) == "Back_Black_AC_DC.mp3" and os.path.exists(path)
+    path = download_audio(song, artist, str(tmp_path))
+    assert YouTube.asked[-1] == f"ytsearch1:{song} {artist} audio"
+    assert os.listdir(tmp_path) == [os.path.basename(path)] == ["audio.mp3"]
 
+
+def test_song_that_is_not_found(tmp_path, monkeypatch):
+    monkeypatch.setattr(yt_dlp, "YoutubeDL", YouTube)
     monkeypatch.setattr(YouTube, "has_the_song", False)
-    assert download_audio("Silence", "Nobody", out_dir=str(tmp_path / "audio")) is None
+    assert download_audio("Silence", "Nobody", str(tmp_path)) is None
