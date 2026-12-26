@@ -1,9 +1,11 @@
 """The demo must open every page without keys and without a single request to the network."""
 import json
+from itertools import combinations
 
 import pytest
 
 import demo
+from calculate_consistency_score import calculate_consistency_score
 
 
 @pytest.fixture
@@ -82,6 +84,12 @@ def test_tops_and_recommendations(visitor):
     assert answer["tracks"] and answer["artists"]
     assert not {t["id"] for t in answer["tracks"]} & {t["id"] for t in tops["short_term"]}
     assert not {a["id"] for a in answer["artists"]} & {a["id"] for a in artists}
+
+
+def test_even_the_least_similar_songs_get_75_percent():
+    """The README warns about this narrow scale."""
+    songs = [demo.features(demo.ref(song)) for song in demo.MOOD_OF]
+    assert round(100 * min(calculate_consistency_score(pair) for pair in combinations(songs, 2))) == 75
 
 
 def test_demo_names_are_unique():

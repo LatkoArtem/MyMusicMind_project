@@ -5,13 +5,15 @@
 </picture>
 </p>
 
-Reads your Spotify library and shows what is behind your taste: how an album or a playlist sounds, which of its tracks belong together, what the songs are about. It is for people who want to look at their own music from the side. The interface is in English and Ukrainian.
+Reads your Spotify library and shows what is behind your taste: how an album or a playlist sounds, which of its tracks belong together, what the songs are about. It is for people who want to see their own music in numbers. The interface is in English and Ukrainian.
 
 Without Spotify keys it starts in demo mode with an invented library. All screenshots here show the demo.
 
-<img src="assets/screens/library.webp" alt="Liked songs page: twelve invented songs in a grid, a search field and a bar at the top that says this is demo mode" width="100%">
+<img src="assets/screens/groups.webp" alt="Playlist page Late Shift: fourteen tracks as dots in four coloured groups, the tags of the track Bassline for Breakfast and its own radar chart" width="100%">
 
 > [!NOTE]
+> This version has not been tried with a real Spotify account yet, only with the demo and with stubs in the tests.
+>
 > This project is not affiliated with Spotify. With real keys it downloads audio from YouTube for analysis, and the terms of YouTube do not allow that. The demo downloads nothing.
 
 <img src="assets/divider.webp" alt="" width="100%">
@@ -19,16 +21,14 @@ Without Spotify keys it starts in demo mode with an invented library. All screen
 ## What you can do with it
 
 - Browse liked songs, playlists, albums, artists, podcasts and episodes, search them and switch between a grid and a list.
-- Open an album or a playlist to see its sound on a radar chart and how similar its tracks are, in percent.
+- Open an album or a playlist to see its sound on a radar chart and its consistency: how similar its tracks are, in percent.
 - See the tracks in groups found by KMeans. Point at a dot to read the tags of the track, click it to see its own chart.
 - Read the lyrics of a song and get three words about its topics.
 - Open an artist to see the latest release, similar artists, and how many tracks of which genres came out each year.
-- See your top artists and tracks for 4 weeks, 6 months and all time, and ask for recommendations.
-- Rate a track or an album with five marks from 1 to 10. They make a score of up to 90.
+- See your top artists and tracks for 4 weeks, 6 months and about a year, and ask for recommendations.
+- Rate a track or an album with five marks from 1 to 10. Four marks are added up and the fifth multiplies the sum, up to 90.
 
 <img src="assets/screens/album.webp" alt="Album page Paper Weather: a radar chart of nine sound features, consistency 89.80%, and ten tracks as dots in two groups" width="100%">
-
-<img src="assets/screens/groups.webp" alt="Playlist page Late Shift: tracks as dots coloured by group, the tags of the track Bassline for Breakfast and its own radar chart" width="100%">
 
 ## How it is built
 
@@ -41,7 +41,11 @@ flowchart LR
   classDef gap fill:none,stroke:none
 ```
 
-Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the similarity uses all 41. The number of groups is the one with the best silhouette score. The result is saved in the database, so an album is analysed once.
+The server takes the tracks from Spotify, downloads their audio, turns it into numbers and groups the tracks. The browser draws the charts.
+
+Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the consistency uses all 41. The number of groups is the one that separates the tracks best (the silhouette score). The result is saved in the database, so an album is analysed once.
+
+The scale of consistency is narrow: in the demo even the two least similar songs get 75%. Compare scores with each other, not with 100%.
 
 | Part | Built with | Where |
 |---|---|---|
@@ -67,7 +71,7 @@ pip install -r backend/requirements.txt
 python backend/app.py
 ```
 
-Open http://127.0.0.1:5000. The bar at the top says that this is a demo. Artists, songs, covers, lyrics, topics and audio numbers are invented, and nothing leaves your computer. Grouping, tags, similarity and ratings are calculated by the same code as with real keys.
+Open http://127.0.0.1:5000. The bar at the top says that this is a demo. Artists, songs, covers, lyrics, topics and audio numbers are invented, and nothing leaves your computer. Grouping, tags, consistency and ratings are calculated by the same code as with real keys.
 
 Or with Docker:
 
@@ -78,7 +82,9 @@ docker run -p 5000:5000 mymusicmind
 
 ### With your own library
 
-1. Create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard) and add `http://127.0.0.1:5000/callback` as a redirect URI.
+These steps follow the documentation of Spotify. Nobody has gone through them with a real account yet.
+
+1. Create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard) and add `http://127.0.0.1:5000/callback` as a redirect URI. The owner of the app needs Spotify Premium. Up to 5 other people can sign in after the owner adds them in User Management.
 2. Copy `backend/.env.example` to `backend/.env` and set `CLIENT_ID` and `CLIENT_SECRET`. For topics add `GROQ_API_KEY`, for artist pages and recommendations `LASTFM_API_KEY`.
 3. Install ffmpeg. It is needed only for the analysis of real audio.
 4. Start the server again and open the same address.
@@ -94,20 +100,21 @@ pip install -r backend/requirements-dev.txt
 python -m pytest
 ```
 
-The tests go through the routes with invented answers of every outside service. A request that a test did not describe fails it. GitHub Actions runs them on SQLite and on PostgreSQL, builds the interface and starts the demo from the Docker image.
+The tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. A separate test cuts a synthesized song into parts and turns them into 41 numbers, with stubs only for YouTube and ReccoBeats. A test fails if the code makes a request the test did not describe. GitHub Actions runs them on SQLite and on PostgreSQL, builds the interface and starts the demo from the Docker image.
 
 What was checked and how:
 
 - Demo mode: every page in a browser, on a desktop and a phone screen, and in the tests.
-- Sound numbers: music synthesized for this check went through ffmpeg, the live ReccoBeats API and librosa.
+- Sound numbers: music synthesized for this check, mono and stereo, went through ffmpeg, the live ReccoBeats API and librosa.
 - Lyrics: live requests to lyrics.ovh.
 - Spotify, Last.fm and Groq: only with stubs. No live account was used for this version.
-- Download from YouTube: not checked.
+- Download from YouTube: only with a stub.
 
 ## What it does not do yet
 
-- Nobody has signed in with a real Spotify account in this version. According to its documentation, Spotify gives new apps less data since February 2026, for example no follower counts. The code expects this, but only stubs have confirmed it.
-- The first analysis is slow: every track is downloaded, with a pause after each. A playlist is limited to 50 tracks.
+- Nobody has signed in with a real Spotify account in this version. According to its documentation, Spotify gives personal apps less data since February 2026: no email, no follower counts, no popularity, and the tracks of your own playlists only. The code follows the documentation, but only stubs have confirmed it.
+- The first analysis is slow: every track is downloaded, with a pause after each. Only the first 50 tracks of a playlist are analysed.
+- The names of the sound features and the tags are in English in both languages.
 - A user can ask for the topics of 10 new songs a day.
 - The older hosted version is offline.
 
