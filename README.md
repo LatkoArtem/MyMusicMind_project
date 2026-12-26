@@ -34,10 +34,11 @@ Without Spotify keys it starts in demo mode with an invented library. All screen
 
 ```mermaid
 flowchart LR
-  A["Library<br/>Spotify"]:::warm --> B["Audio<br/>yt-dlp"]:::soft --> C["Sound in numbers<br/>ReccoBeats, librosa"]:::soft --> D["Groups and tags<br/>KMeans"]:::soft --> E["Charts<br/>React"]:::cool
+  A["Library<br/>Spotify"]:::warm --> B["Audio<br/>yt-dlp"]:::soft --> C["Sound in numbers<br/>ReccoBeats, librosa"]:::soft --> D["Groups and tags<br/>KMeans"]:::soft --> E["Charts<br/>React"]:::cool ~~~ F[" "]:::gap
   classDef warm fill:#0C0F18,stroke:#FF4A1C,color:#F4F6FF
   classDef soft fill:#0C0F18,stroke:#FFB35C,color:#F4F6FF
   classDef cool fill:#0C0F18,stroke:#2F6BFF,color:#F4F6FF
+  classDef gap fill:none,stroke:none
 ```
 
 Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the similarity uses all 41. The number of groups is the one with the best silhouette score. The result is saved in the database, so an album is analysed once.
