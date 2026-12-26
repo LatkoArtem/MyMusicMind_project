@@ -43,7 +43,7 @@ flowchart LR
 
 The server takes the tracks from Spotify, downloads their audio, turns it into numbers and groups the tracks. The browser draws the charts.
 
-Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the consistency uses all 41. The number of groups is the one that separates the tracks best (the silhouette score). The numbers are saved in the database, so the audio of a track is downloaded once. When a playlist changes, only its new tracks are downloaded, then the whole playlist is grouped again.
+Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the consistency uses all 41. The number of groups is the one that separates the tracks best (the silhouette score). The numbers of each track are saved in the database at once, so its audio is downloaded once, even when two pages need it at the same time. When a playlist changes, only its new tracks are downloaded, then the whole playlist is grouped again.
 
 The scale of consistency is narrow: in the demo even the two least similar songs get 75%. Compare scores with each other, not with 100%.
 
@@ -86,14 +86,16 @@ These steps follow the documentation of Spotify. Nobody has gone through them wi
 
 1. Create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard) and add `http://127.0.0.1:5000/callback` as a redirect URI. The owner of the app needs Spotify Premium. Up to 5 other people can sign in after the owner adds them in User Management.
 2. Copy `backend/.env.example` to `backend/.env` and set `CLIENT_ID` and `CLIENT_SECRET`. For topics add `GROQ_API_KEY`, for artist pages and recommendations `LASTFM_API_KEY`.
-3. Install ffmpeg. It is needed only for the analysis of real audio.
+3. Install ffmpeg. It is needed only for the analysis of real audio. `pip install` has already brought the other tools: yt-dlp and Deno, which runs the JavaScript of YouTube for it.
 4. Start the server again and open the same address.
 
 With Docker, skip step 3, stop the demo container and give the file to a new one. The keys are not copied into the image, and the volume keeps your ratings and analysis when you replace the container:
 
 ```bash
-docker run --env-file backend/.env -v mymusicmind:/app/backend/instance -p 5000:5000 mymusicmind
+docker run --env-file backend/.env -e PORT=5000 -v mymusicmind:/app/backend/instance -p 5000:5000 mymusicmind
 ```
+
+Inside the container the port is always 5000. For another port change the first `5000` in `-p`, and the port of the redirect URI in the dashboard and in `backend/.env`.
 
 `backend/.env.example` explains the other variables: `REDIRECT_URI`, `GROQ_MODEL`, `DATABASE_URL`, `FLASK_ENV`, `SECRET_KEY`, `HOST`, `PORT`, `DEMO_MODE` and `YOUTUBE_COOKIES_FILE`.
 
@@ -106,7 +108,7 @@ pip install -r backend/requirements-dev.txt
 python -m pytest
 ```
 
-The tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers. There YouTube and ReccoBeats are stubs, and the parts are written as WAV instead of MP3, so the tests do not need ffmpeg. A test fails if the code makes a request the test did not describe. GitHub Actions runs them on SQLite and on PostgreSQL, builds the interface and starts the Docker image twice: as a demo and with invented keys from `backend/.env`.
+The tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers. There YouTube and ReccoBeats are stubs, the real yt-dlp only chooses the name of the file, and the parts are written as WAV instead of MP3, so the tests do not need ffmpeg. A test fails if the code makes a request the test did not describe. GitHub Actions runs them on SQLite and on PostgreSQL, builds the interface and starts the Docker image twice: as a demo and with invented keys from `backend/.env`.
 
 What was checked and how:
 
@@ -114,12 +116,12 @@ What was checked and how:
 - Sound numbers: music synthesized for this check, mono and stereo, went through ffmpeg, the live ReccoBeats API and librosa.
 - Lyrics: live requests to lyrics.ovh.
 - Spotify, Last.fm and Groq: only with stubs. No live account was used for this version.
-- Download from YouTube: only with a stub.
+- Download from YouTube: only with a stub. yt-dlp and ffmpeg themselves were tried on Windows with a sound file from the same computer.
 
 ## What it does not do yet
 
 - Nobody has signed in with a real Spotify account in this version. According to its documentation, Spotify gives personal apps less data since February 2026: no email, no follower counts and no popularity. The tracks of playlists that Spotify itself makes are not available either. The code follows the documentation, but only stubs have confirmed it.
-- The first analysis is slow: every track is downloaded, with a pause after each. Only the first 50 tracks of a playlist are analysed.
+- The first analysis is slow: every track is downloaded, with a pause after each. If it is interrupted, the next visit goes on from the same track. Only the first 50 tracks of a playlist are analysed.
 - A track whose audio could not be downloaded or read is left out, and the page says how many tracks it shows. The app tries it again at every visit, which makes that page slow to open.
 - The names of the sound features and the tags are in English in both languages.
 - A user can ask for the topics of 10 new songs a day.

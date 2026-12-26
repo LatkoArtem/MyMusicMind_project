@@ -3,6 +3,7 @@
 **/build
 **/__pycache__
 **/.env
+**/*cookies*.txt
 **/venv
 **/.venv
 **/instance

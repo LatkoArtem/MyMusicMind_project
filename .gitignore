@@ -7,5 +7,5 @@ node_modules/
 build/
 instance/
 audio_temp/
-youtube_cookies.txt
+*cookies*.txt
 .DS_Store

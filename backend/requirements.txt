@@ -11,4 +11,4 @@ python-dotenv==1.2.4
 requests==2.34.2
 scikit-learn==1.10.0
 SQLAlchemy==2.1.10
-yt-dlp==2026.12.12
+yt-dlp[default,pin-deno]==2026.12.12  # YouTube needs JavaScript: yt-dlp-ejs and the Deno runtime
