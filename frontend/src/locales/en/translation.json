@@ -194,7 +194,7 @@
   "album_question": "What is 'Album Analysis'?",
   "album_answer": "Open an album or a playlist. The system downloads the audio from YouTube, gets nine sound features from ReccoBeats and more from librosa, and builds a radar chart. The consistency score measures how similar the tracks are.",
   "clustering_question": "How does track clustering work?",
-  "clustering_answer": "The tracks of an album or a playlist are grouped by sound (KMeans), and the number of groups is the one that separates them best. You see an interactive 2D chart where each point is a track, colored by group. Point at a track to see its tags, click it to see its own chart.",
+  "clustering_answer": "The tracks of an album or a playlist are grouped by sound (KMeans). The app tries a few numbers of groups, larger ones for a longer list, and keeps the one that separates the tracks best. You see an interactive 2D chart where each point is a track, colored by group. Point at a track to see its tags, click it to see its own chart.",
   "ratings_question": "Where can I see my track and album ratings?",
   "ratings_answer": "In the 'Ratings' tab, you can view, edit, or add new ratings. All ratings are saved in the database for your profile.",
   "change_rating_question": "How can I change a track or album rating?",

@@ -43,7 +43,7 @@ flowchart LR
 
 The server takes the tracks from Spotify, downloads their audio, turns it into numbers and groups the tracks. The browser draws the charts.
 
-Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the consistency uses all 41. The number of groups is the one that separates the tracks best (the silhouette score). The numbers of each track are saved in the database at once, so its audio is downloaded once, even when two pages need it at the same time. When a playlist changes, only its new tracks are downloaded, then the whole playlist is grouped again.
+Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the consistency uses all 41. The number of groups is chosen by the silhouette score, which shows how well the groups are separated. Only a few numbers near the square root of the number of tracks are compared, so 50 tracks get from 5 to 9 groups, even if they have only two kinds of sound. The numbers of each track are saved in the database at once, so its audio is downloaded once, even when two pages need it at the same time. When a playlist changes, only its new tracks are downloaded, then the whole playlist is grouped again.
 
 The scale of consistency is narrow: in the demo even the two least similar songs get 75%. Compare scores with each other, not with 100%.
 
