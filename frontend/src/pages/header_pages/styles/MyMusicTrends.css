@@ -222,16 +222,15 @@
   }
 
   .trends-container {
-    flex-wrap: wrap;
-  }
-
-  .trends-container > .trends-section {
-    flex: 1 1 100%;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .trends-artists li,
   .trends-tracks li {
     flex: none;
+    min-height: 68px;
+    height: auto;
     margin-bottom: 0.25rem;
   }
 

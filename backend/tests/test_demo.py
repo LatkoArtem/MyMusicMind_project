@@ -1,0 +1,106 @@
+"""The demo must open every page without keys and without a single request to the network."""
+import json
+from itertools import combinations
+
+import pytest
+
+import demo
+from calculate_consistency_score import calculate_consistency_score
+
+
+@pytest.fixture
+def visitor(client, net, monkeypatch):
+    monkeypatch.setattr(demo, "ENABLED", True)
+    yield client
+    assert net.calls == []
+
+
+def get(client, path):
+    answer = client.get(path)
+    assert answer.status_code == 200, path
+    return answer.get_json()
+
+
+def test_visitor_is_signed_in_and_told_that_it_is_a_demo(visitor):
+    profile = get(visitor, "/profile")
+    assert (profile["demo"], profile["display_name"], profile["id"]) == (True, "Demo Listener", "demo")
+
+
+@pytest.mark.parametrize("path", ["liked-songs", "playlists", "albums", "artists", "podcasts", "my-episodes"])
+def test_library_is_full(visitor, path):
+    assert get(visitor, f"/{path}")["total"] >= 2
+
+
+def test_every_album_and_playlist_is_analysed(visitor):
+    for kind in ("album", "playlist"):
+        for item in get(visitor, f"/{kind}s")["items"]:
+            assert get(visitor, f"/{kind}s/{item['id']}")["name"] == item["name"]
+            tracks = get(visitor, f"/{kind}s/{item['id']}/tracks")["items"]
+            result = get(visitor, f"/analyze_{kind}/{item['id']}")
+            assert len(result["track_names"]) == len(tracks)
+            assert len(set(result["track_clusters"])) > 1
+            assert 0 < result["consistency_score"] < 1
+
+
+def test_number_of_groups_follows_the_sound(visitor):
+    """The two pictures in the README: four groups in the playlist, two in the album."""
+    groups = lambda path: len(set(get(visitor, path)["track_clusters"]))
+    assert groups(f"/analyze_playlist/{demo.ref('Late Shift')}") == 4
+    assert groups(f"/analyze_album/{demo.ref('Paper Weather')}") == 2
+
+
+def test_every_artist_page(visitor):
+    for artist in get(visitor, "/artists")["items"]:
+        name = artist["name"]
+        assert get(visitor, f"/artists/{artist['id']}/top-tracks")["tracks"]
+        assert "invented" in get(visitor, f"/artist_info/name/{name}")["bio"]
+        assert get(visitor, f"/artist_latest_release/{name}")["release_date"] >= "2022"
+        assert len(get(visitor, f"/similar_artists/{name}")) >= 2
+        genres = get(visitor, f"/genre_evolution/{name}")
+        assert len(genres) == 3 and all(year["genres"] for year in genres.values())
+
+
+def test_podcasts(visitor):
+    for show in get(visitor, "/podcasts")["items"]:
+        assert get(visitor, f"/podcasts/{show['id']}")["name"] == show["name"]
+        assert get(visitor, f"/podcasts/{show['id']}/episodes")["total"] == show["total_episodes"]
+
+
+def test_lyrics_and_topics(visitor):
+    for song, (verse, topics) in demo.VERSES.items():
+        artist = demo.ALBUMS[demo.ALBUM_OF[song]][0]
+        answer = visitor.get("/get_lyrics", query_string={"song": song, "artist": artist}).get_json()
+        assert answer["lyrics"] == verse
+    assert visitor.post("/analyze_lyrics", json={"lyrics": verse}).get_json()["topics"] == topics.split(", ")
+    assert visitor.get("/get_lyrics?song=Tunnel&artist=Harbour Static").status_code == 404
+
+
+def test_ratings_and_search(visitor):
+    assert len(get(visitor, "/api/ratings")) == len(demo.RATED)
+    found = get(visitor, "/api/search?query=neon")["tracks"][0]
+    assert found["name"] == "Neon Umbrella"
+    assert get(visitor, f"/api/track/{found['id']}") == found
+    assert get(visitor, "/api/search?type=album&query=slow")["albums"][0]["name"] == "Slow Satellites"
+
+
+def test_tops_and_recommendations(visitor):
+    tops = {period: get(visitor, f"/spotify/top-tracks?time_range={period}")["items"] for period in ("short_term", "long_term")}
+    assert tops["short_term"][0]["name"] != tops["long_term"][0]["name"]
+    artists = get(visitor, "/spotify/top-artists")["items"]
+    answer = visitor.post("/spotify/recommendations", json={"topTracks": tops["short_term"], "topArtists": artists}).get_json()
+    assert answer["tracks"] and answer["artists"]
+    assert not {t["id"] for t in answer["tracks"]} & {t["id"] for t in tops["short_term"]}
+    assert not {a["id"] for a in answer["artists"]} & {a["id"] for a in artists}
+
+
+def test_even_the_least_similar_songs_get_75_percent():
+    """The README warns about this narrow scale."""
+    songs = [demo.features(demo.ref(song)) for song in demo.MOOD_OF]
+    assert round(100 * min(calculate_consistency_score(pair) for pair in combinations(songs, 2))) == 75
+
+
+def test_demo_names_are_unique():
+    names = [*demo.MOOD_OF, *demo.ARTISTS]
+    ids = [demo.ref(name) for name in names]
+    assert len(set(ids)) == len(ids)
+    assert json.dumps(demo.album("Paper Weather"))

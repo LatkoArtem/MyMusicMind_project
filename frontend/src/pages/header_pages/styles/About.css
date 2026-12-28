@@ -196,6 +196,7 @@
   .about-sidebar {
     position: relative;
     width: 100%;
+    box-sizing: border-box;
     height: auto;
     top: auto;
     margin-bottom: 30px;

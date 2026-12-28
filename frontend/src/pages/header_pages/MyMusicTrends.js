@@ -2,15 +2,14 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import MediaSidePanel from "../sidebar_pages/components/MediaSidePanel";
 import SpotifyIcon from "../../icons/SpotifyIcon";
+import Picture from "../../components/Picture";
 import { fetchLyrics } from "../sidebar_pages/utils/fetchLyrics";
 import RecommendationsButton from "./components/RecommendationsButton";
 import "./styles/MyMusicTrends.css";
 import "../sidebar_pages/styles/MediaSidePanel.css";
 
-const MyMusicTrends = () => {
+const MyMusicTrends = ({ profile }) => {
   const { t } = useTranslation();
-  const [profileData, setProfileData] = useState(null);
-  const [spotifyAccessToken, setSpotifyAccessToken] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
@@ -32,15 +31,8 @@ const MyMusicTrends = () => {
   useEffect(() => {
     const checkLogin = async () => {
       try {
-        const res = await fetch("https://mymusicmind.onrender.com/profile", { credentials: "include" });
-        if (res.status === 200) {
-          const data = await res.json();
-          setProfileData(data);
-          setSpotifyAccessToken(data.spotifyAccessToken);
-          setIsLoggedIn(true);
-        } else {
-          setIsLoggedIn(false);
-        }
+        const res = await fetch("/profile", { credentials: "include" });
+        setIsLoggedIn(res.ok);
       } catch (err) {
         console.error("Error fetching profile:", err);
         setIsLoggedIn(false);
@@ -52,16 +44,16 @@ const MyMusicTrends = () => {
   }, []);
 
   useEffect(() => {
-    if (!isLoggedIn || !spotifyAccessToken) return;
+    if (!isLoggedIn) return;
 
     const fetchTop = async () => {
       setLoading(true);
       try {
         const [artistsRes, tracksRes] = await Promise.all([
-          fetch(`https://mymusicmind-9gke.onrender.com/spotify/top-artists?time_range=${period}&limit=20`, {
+          fetch(`/spotify/top-artists?time_range=${period}&limit=20`, {
             credentials: "include",
           }),
-          fetch(`https://mymusicmind-9gke.onrender.com/spotify/top-tracks?time_range=${period}&limit=50`, {
+          fetch(`/spotify/top-tracks?time_range=${period}&limit=50`, {
             credentials: "include",
           }),
         ]);
@@ -81,7 +73,7 @@ const MyMusicTrends = () => {
     };
 
     fetchTop();
-  }, [period, isLoggedIn, spotifyAccessToken]);
+  }, [period, isLoggedIn]);
 
   const tracksSection = loading ? (
     <div>{t("loading_trends")}</div>
@@ -99,7 +91,7 @@ const MyMusicTrends = () => {
             }}
           >
             <span className="track-rank">{index + 1}</span>
-            <img src={track.album?.images?.[0]?.url} alt={track.name} className="track-thumb" />
+            <Picture src={track.album?.images?.[0]?.url} alt={track.name} className="track-thumb" />
             <span className="trend-track-name">
               {track.name} – {track.artists.map((a) => a.name).join(", ")}
             </span>
@@ -116,7 +108,7 @@ const MyMusicTrends = () => {
         {topArtists.map((artist, index) => (
           <li key={artist.id} className="artist-item">
             <span className="artist-rank">{index + 1}</span>
-            <img src={artist.images?.[0]?.url} alt={artist.name} className="artist-thumb" />
+            <Picture artist src={artist.images?.[0]?.url} alt={artist.name} className="artist-thumb" />
             <div className="artist-info">
               <span className="artist-name">{artist.name}</span>
               {artist.external_urls?.spotify && (
@@ -161,14 +153,12 @@ const MyMusicTrends = () => {
             </div>
 
             <h2>{t("recommendations")}</h2>
-            {profileData && spotifyAccessToken && (
-              <RecommendationsButton
-                userId={profileData.id}
-                topTracks={topTracks.slice(0, 25)}
-                topArtists={topArtists.slice(0, 10)}
-                spotifyAccessToken={spotifyAccessToken}
-              />
-            )}
+            <RecommendationsButton
+              owner={profile?.id}
+              topTracks={topTracks.slice(0, 25)}
+              topArtists={topArtists.slice(0, 10)}
+              topsLoading={loading}
+            />
           </>
         )}
       </div>

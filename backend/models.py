@@ -6,7 +6,7 @@ db = SQLAlchemy()
 
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    email = db.Column(db.String(120), unique=True)
+    spotify_id = db.Column(db.String(64), unique=True)
     language = db.Column(db.String(4), default="en")
     view_mode = db.Column(db.String, default="grid") 
 
@@ -18,6 +18,11 @@ class UserLyricsTopic(db.Model):
     topic2 = db.Column(db.String(64))
     topic3 = db.Column(db.String(64))
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+class TrackSound(db.Model):
+    """The numbers of one track, saved as soon as they are known."""
+    track_id = db.Column(db.String(128), primary_key=True)
+    features = db.Column(db.Text, nullable=False)  # JSON
 
 class AnalyzedAlbum(db.Model):
     album_id = db.Column(db.String(128), primary_key=True)
@@ -57,13 +62,15 @@ class PlaylistTrackFeature(db.Model):
 
 class Rating(db.Model):
     __tablename__ = "ratings"
+    __table_args__ = (db.UniqueConstraint("user_id", "spotify_id"),)
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
-    spotify_id = db.Column(db.String(64), nullable=False, unique=True)
+    spotify_id = db.Column(db.String(64), nullable=False)
     name = db.Column(db.Text, nullable=False)
     type = db.Column(db.String(16), nullable=False)
     artist = db.Column(db.Text, nullable=False)
     total_score = db.Column(db.SmallInteger, nullable=False)
-    scores = db.Column(ARRAY(db.SmallInteger), nullable=False, default=[])
+    # PostgreSQL keeps an array, SQLite (local runs and tests) keeps JSON
+    scores = db.Column(ARRAY(db.SmallInteger).with_variant(db.JSON(), "sqlite"), nullable=False, default=[])
     cover_url = db.Column(db.String, nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

@@ -19,7 +19,7 @@ const ArtistsPage = () => {
 
   useEffect(() => {
     axios
-      .get("https://mymusicmind-9gke.onrender.com/artists", { withCredentials: true })
+      .get("/artists", { withCredentials: true })
       .then((res) => setArtists(res.data.items || []))
       .catch((err) => setError(err.response?.data || t("errorFetchingArtists")))
       .finally(() => setIsLoading(false));
@@ -52,7 +52,7 @@ const ArtistsPage = () => {
           viewMode={viewMode}
           onItemClick={(artist) => navigate(`/artists/${artist.id}`)}
           getTitle={(artist) => artist.name}
-          getSubtitle={(artist) => `${t("followers")}: ${artist.followers?.total?.toLocaleString() || "0"}`}
+          getSubtitle={(artist) => artist.followers ? `${t("followers")}: ${artist.followers.total.toLocaleString()}` : ""}
           getImage={(artist) => artist.images?.[0]?.url}
           type="artist"
         />

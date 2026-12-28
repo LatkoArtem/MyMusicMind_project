@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/build
+**/__pycache__
+**/.env
+**/*cookies*.txt
+**/venv
+**/.venv
+**/instance
+assets

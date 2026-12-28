@@ -18,7 +18,7 @@ const PlaylistsPage = () => {
 
   useEffect(() => {
     axios
-      .get("https://mymusicmind-9gke.onrender.com/playlists", { withCredentials: true })
+      .get("/playlists", { withCredentials: true })
       .then((res) => setPlaylists(res.data.items || []))
       .catch((err) => setError(err.response?.data || t("errorFetchingPlaylists")))
       .finally(() => setIsLoading(false));
@@ -53,7 +53,7 @@ const PlaylistsPage = () => {
           viewMode={viewMode}
           onItemClick={(playlist) => navigate(`/playlists/${playlist.id}`)}
           getTitle={(playlist) => playlist.name}
-          getSubtitle={(playlist) => `${playlist.tracks.total} ${t("tracks-m")}`}
+          getSubtitle={({ tracks }) => (tracks.total === null ? "" : `${tracks.total} ${t("tracks-m")}`)}
           getImage={(playlist) => playlist.images?.[0]?.url}
         />
       )}

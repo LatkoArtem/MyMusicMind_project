@@ -1,12 +1,14 @@
+import logging
 import os
-import requests
 import time
 import librosa
 import numpy as np
 from pydub import AudioSegment
 
+import external
+
 def split_audio_to_chunks(file_path, chunk_length_ms=30000):
-    audio = AudioSegment.from_file(file_path)
+    audio = AudioSegment.from_file(file_path).set_channels(2)  # ReccoBeats answers 400 to mono
     duration = len(audio)
 
     if duration <= chunk_length_ms:
@@ -50,11 +52,11 @@ def extract_audio_features(file_path, max_retries=3, retry_delay=5):
         try:
             with open(file_path, 'rb') as f:
                 files = {'audioFile': f}
-                response = requests.post(url, files=files)
+                response = external.post(url, files=files)
 
             if response.status_code == 200:
                 data = response.json()
-                print(f"📈 [INFO] Reccobeats returned features: {data}")
+                logging.info(f"Reccobeats returned features: {data}")
 
                 high_level_feats = np.array([
                     data["acousticness"],
@@ -74,19 +76,19 @@ def extract_audio_features(file_path, max_retries=3, retry_delay=5):
 
             elif response.status_code == 429:
                 retry_after = int(response.headers.get("Retry-After", retry_delay))
-                print(f"⚠️ Rate limited by API. Retrying after {retry_after} seconds...")
+                logging.warning(f"Rate limited by API. Retrying after {retry_after} seconds...")
                 time.sleep(retry_after)
                 retries += 1
             else:
-                print(f"❌ [ERROR] API error {response.status_code}: {response.text}")
+                logging.error(f"API error {response.status_code}: {response.text}")
                 return None
 
         except Exception as e:
-            print(f"❌ [ERROR] Exception during feature extraction: {e}")
+            logging.error(f"Exception during feature extraction: {e}")
             time.sleep(retry_delay)
             retries += 1
 
-    print("❌ [ERROR] Max retries exceeded.")
+    logging.error("Max retries exceeded.")
     return None
 
 
@@ -99,13 +101,13 @@ def extract_features_from_full_track(file_path, delay_sec=1.0):
         if feats is not None:
             features_list.append(feats.tolist())
         else:
-            print(f"⚠️ Failed to extract features from chunk {chunk_path}")
+            logging.warning(f"Failed to extract features from chunk {chunk_path}")
 
         try:
             os.remove(chunk_path)
-            print(f"🗑️ Removed temporary chunk: {chunk_path}")
+            logging.info(f"Removed temporary chunk: {chunk_path}")
         except Exception as e:
-            print(f"❌ [ERROR] Cannot remove chunk {chunk_path}: {e}")
+            logging.error(f"Cannot remove chunk {chunk_path}: {e}")
 
         time.sleep(delay_sec)
 

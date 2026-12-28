@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { NavLink, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { FaGlobe } from "react-icons/fa";
 import MyMusicMindLogo from "../images/MyMusicMindLogo2_crop.png";
 import ProfileIcon from "../images/ProfileIcon.png";
 import "./styles/Header.css";
 
-const Header = ({ profile, onLogin, loading }) => {
+const Header = ({ profile, onLogin, onLogout, loading }) => {
   const { t, i18n } = useTranslation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [sideMenuOpen, setSideMenuOpen] = useState(false);
@@ -26,7 +27,7 @@ const Header = ({ profile, onLogin, loading }) => {
     i18n.changeLanguage(newLang);
 
     try {
-      await fetch("https://mymusicmind-9gke.onrender.com/profile/set-language", {
+      await fetch("/profile/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -47,18 +48,6 @@ const Header = ({ profile, onLogin, loading }) => {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/logout", {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch (err) {
-      console.error("Logout failed:", err);
-    }
-    window.location.reload();
-  };
 
   return (
     <>
@@ -122,9 +111,9 @@ const Header = ({ profile, onLogin, loading }) => {
               {dropdownOpen && (
                 <div className="DropdownMenu">
                   <p className="ProfileName">
-                    {profile.display_name} <span className="ProfileProduct">{profile.product}</span>
+                    {profile.display_name}{" "}
+                    {profile.product && <span className="ProfileProduct">{profile.product}</span>}
                   </p>
-                  <p className="ProfileEmail">{profile.email}</p>
                   <hr className="DropdownDivider" />
 
                   <Link to="/Profile" className="DropdownMenuSection" onClick={() => setDropdownOpen(false)}>
@@ -146,16 +135,7 @@ const Header = ({ profile, onLogin, loading }) => {
                   </Link>
 
                   <div className="DropdownMenuSection" onClick={handleLanguageSwitch}>
-                    <img
-                      src="https://img.icons8.com/ios/50/globe--v1.png"
-                      alt="globe"
-                      style={{
-                        width: "24px",
-                        height: "24px",
-                        objectFit: "contain",
-                        filter: "invert(100%)",
-                      }}
-                    />
+                    <FaGlobe size={24} />
                     <span className="DropdownMenuSectionText">
                       {i18n.language === "en" ? t("switch_to_uk") : t("switch_to_en")}
                     </span>
@@ -179,10 +159,14 @@ const Header = ({ profile, onLogin, loading }) => {
                     <span className="DropdownMenuSectionText">{t("help_support")}</span>
                   </Link>
 
-                  <hr className="DropdownDivider" />
-                  <button className="LogoutButton" onClick={handleLogout}>
-                    {t("logout")}
-                  </button>
+                  {!profile.demo && (
+                    <>
+                      <hr className="DropdownDivider" />
+                      <button className="LogoutButton" onClick={onLogout}>
+                        {t("logout")}
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>

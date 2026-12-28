@@ -5,6 +5,7 @@ import ArtistAnalysis from "./ArtistAnalysis";
 import SpotifyIcon from "../../../icons/SpotifyIcon";
 import ArtistModal from "./ArtistModal";
 import GenreEvolutionChart from "./GenreEvolutionChart";
+import Picture from "../../../components/Picture";
 
 const ItemOverview = ({
   image,
@@ -21,6 +22,7 @@ const ItemOverview = ({
   trackFeatures = [],
   trackNames = [],
   trackClusters = [],
+  trackTotal = 0,
   similarArtists = null,
   isLoading = false,
 }) => {
@@ -35,7 +37,7 @@ const ItemOverview = ({
   const fetchArtistBio = async (artistName) => {
     try {
       const response = await fetch(
-        `https://mymusicmind-9gke.onrender.com/artist_info/name/${encodeURIComponent(artistName)}`,
+        `/artist_info/name/${encodeURIComponent(artistName)}`,
         {
           credentials: "include",
         }
@@ -68,10 +70,8 @@ const ItemOverview = ({
   };
 
   useEffect(() => {
-    console.log("🎯 useEffect triggered with:", { title, analysisLabel });
 
     if (analysisLabel !== "artists") {
-      console.log("Skipping fetch because analysisLabel is not 'artists'");
       return;
     }
 
@@ -80,60 +80,47 @@ const ItemOverview = ({
       setLoadingGenres(true);
 
       try {
-        console.log("⏳ Fetching latest release...");
         const releaseRes = await fetch(
-          `https://mymusicmind-9gke.onrender.com/artist_latest_release/${encodeURIComponent(title)}`,
+          `/artist_latest_release/${encodeURIComponent(title)}`,
           {
             credentials: "include",
           }
         );
         if (!releaseRes.ok) throw new Error("Failed to fetch latest release");
         const releaseData = await releaseRes.json();
-        console.log("✅ Latest release data:", releaseData);
         setLatestRelease(releaseData);
       } catch (err) {
         console.error("❌ Error fetching latest release:", err);
         setLatestRelease(null);
       } finally {
         setLoadingRelease(false);
-        console.log("⏳ Finished loading latest release:", false);
       }
 
       try {
-        console.log("⏳ Fetching genre evolution...");
         const genreRes = await fetch(
-          `https://mymusicmind-9gke.onrender.com/genre_evolution/${encodeURIComponent(title)}`,
+          `/genre_evolution/${encodeURIComponent(title)}`,
           {
             credentials: "include",
           }
         );
         if (!genreRes.ok) throw new Error("Failed to fetch genre evolution");
         const genreData = await genreRes.json();
-        console.log("✅ Genre evolution data:", genreData);
         setGenreEvolution(genreData.evolution || genreData);
       } catch (err) {
         console.error("❌ Error fetching genre evolution:", err);
         setGenreEvolution(null);
       } finally {
         setLoadingGenres(false);
-        console.log("⏳ Finished loading genre evolution:", false);
       }
     };
 
     fetchData();
   }, [title, analysisLabel]);
 
-  console.log("🔄 Render with states:", {
-    loadingRelease,
-    latestRelease,
-    loadingGenres,
-    genreEvolution,
-  });
-
   return (
     <div className="playlist-overview">
       <button className="back-button" onClick={onBack}>
-        ⬅ {t("backTo")} {backLabel}
+        ⬅ {t(`backTo.${backLabel}`)}
       </button>
 
       {isLoading ? (
@@ -181,10 +168,15 @@ const ItemOverview = ({
                 trackFeatures={trackFeatures}
                 trackNames={trackNames}
                 trackClusters={trackClusters}
+                trackTotal={trackTotal}
               />
             ) : (
               analysisLabel !== "artists" &&
-              analysisLabel !== "podcasts" && <p className="playlist-analysis">{analysisLabel}</p>
+              analysisLabel !== "podcasts" && (
+                <p className="playlist-analysis">
+                  {analysisLabel === "albums" || analysisLabel === "playlists" ? t("noData") : analysisLabel}
+                </p>
+              )
             )}
 
             {analysisLabel === "podcasts" && description && <p className="podcast-description">{description}</p>}
@@ -196,21 +188,23 @@ const ItemOverview = ({
                   <p className="playlist-analysis">{t("loadingLatestRelease")}</p>
                 ) : latestRelease ? (
                   <div className="latest-release">
-                    <img src={latestRelease.image} alt={latestRelease.name} className="latest-release-image" />
+                    <Picture src={latestRelease.image} alt={latestRelease.name} className="latest-release-image" />
                     <div className="latest-release-info">
                       <p className="latest-release-name">{latestRelease.name}</p>
                       <p className="latest-release-date">
                         {latestRelease.release_type} • {latestRelease.release_date}
                       </p>
-                      <a
-                        href={latestRelease.spotify_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="spotify-button"
-                      >
-                        <SpotifyIcon />
-                        {t("openInSpotify")}
-                      </a>
+                      {latestRelease.spotify_url && (
+                        <a
+                          href={latestRelease.spotify_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="spotify-button"
+                        >
+                          <SpotifyIcon />
+                          {t("openInSpotify")}
+                        </a>
+                      )}
                     </div>
                   </div>
                 ) : (

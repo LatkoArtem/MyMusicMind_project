@@ -208,12 +208,6 @@
   word-break: break-word;
 }
 
-.ProfileEmail {
-  margin: 0;
-  font-size: 14px;
-  color: rgb(188, 178, 178);
-}
-
 .ProfileProduct {
   font-size: 11px;
   padding: 2px 4px;
@@ -282,18 +276,22 @@ button {
 /* Адаптація для вузьких екранів */
 @media (max-width: 767px) {
   .Navigation_bar {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
+    flex-wrap: wrap;
+    padding: 0.5rem 1rem;
+    position: relative; /* на телефоні закріплена шапка закривала б сторінку */
   }
 
   .Navigation_bar ul {
-    flex-direction: column;
-    gap: 1rem;
-    margin-top: 1rem;
+    order: 1;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 0;
+    margin: 0.5rem 0;
   }
 
-  .AuthSection {
-    margin-top: 1rem;
+  .Navigation_bar li a {
+    padding: 6px 9px;
+    font-size: 13px;
   }
 }

@@ -1,0 +1,11 @@
+.env
+__pycache__/
+.pytest_cache/
+venv/
+.venv/
+node_modules/
+build/
+instance/
+audio_temp/
+*cookies*.txt
+.DS_Store
