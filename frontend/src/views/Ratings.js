@@ -1,0 +1,37 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useGet } from "../api";
+import { Choice, Page, Picture, Search, Wait } from "../ui/basics";
+
+export default function Ratings() {
+  const { t } = useTranslation();
+  const ratings = useGet("/api/ratings");
+  const [kind, setKind] = useState("all");
+  const [words, setWords] = useState("");
+  const short = t("marks.short", { returnObjects: true });
+  const shown = (ratings.data || []).filter((one) => (kind === "all" || one.type === kind) && `${one.name} ${one.artist}`.toLowerCase().includes(words.trim().toLowerCase()));
+  return (
+    <Page title={t("ratings.title")} lead={t("ratings.lead")}>
+      <p className="actions"><Link className="button main" to={`/rate/${kind === "album" ? "album" : "track"}`}>{t("ratings.new")}</Link></p>
+      <div className="tools">
+        <Search value={words} onChange={setWords} label={t("search")} />
+        <Choice label={t("ratings.filter")} value={kind} onChange={setKind} options={["all", "track", "album"].map((name) => [name, t(`ratings.${name}`)])} />
+      </div>
+      {!ratings.data ? <Wait of={ratings} /> : !shown.length ? <p className="wait">{t(words ? "nothing" : "ratings.empty")}</p> : (
+        <ul className="ratings">
+          {shown.map((one) => (
+            <li key={one.id}>
+              <Link to={`/rate/${one.type}/${one.spotify_id}`} title={t("ratings.edit", { name: one.name })}>
+                <Picture src={one.coverUrl} />
+                <span className="what"><b>{one.name}</b><small>{one.artist} · {t(`rate.${one.type}`)}</small></span>
+                <span className="marks">{one.scores.map((mark, i) => <span key={i}><small>{short[i]}</small><b>{mark}</b></span>)}</span>
+                <span className="total"><b>{one.total_score}</b><small>{t("rate.of")}</small></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Page>
+  );
+}
