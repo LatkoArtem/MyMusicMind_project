@@ -7,9 +7,9 @@
 
 Reads your Spotify library and shows what is behind your taste: how an album or a playlist sounds, which of its tracks belong together, what the songs are about. It is for people who want to see their own music in numbers. The interface is in English and Ukrainian.
 
-Without Spotify keys it starts in demo mode with an invented library. All screenshots here show the demo.
+**[Open the live demo](https://latkoartem.github.io/MyMusicMind_project/)**. It shows an invented library, needs no account and runs in the browser. All screenshots here show it.
 
-<img src="assets/screens/groups.webp" alt="Playlist page Late Shift: fourteen tracks as dots in four coloured groups, the tags of the track Bassline for Breakfast and its own radar chart" width="100%">
+<img src="assets/screens/compare.webp" alt="Two albums on one radar chart: Night Bus Frequencies is louder and more danceable, Slow Satellites is more acoustic. Next to it both are described in words and nine measures are compared" width="100%">
 
 > [!NOTE]
 > This version has not been tried with a real Spotify account yet, only with the demo and with stubs in the tests.
@@ -20,15 +20,18 @@ Without Spotify keys it starts in demo mode with an invented library. All screen
 
 ## What you can do with it
 
-- Browse liked songs, playlists, albums, artists, podcasts and episodes, search them and switch between a grid and a list.
-- Open an album or a playlist to see its sound on a radar chart and its consistency: how similar its tracks are, in percent.
-- See the tracks in groups found by KMeans. Point at a dot to read the tags of the track, click it to see its own chart.
+- See how your latest album sounds as soon as you open the app, then choose another album or a playlist.
+- Read in words how alike its tracks are and in which measures they differ most.
+- Put a second album on the same chart and compare the two.
+- See the tracks in groups found by KMeans. Pick a track to put it on the chart next to its album.
+- Point at a measure, or tap it, to read what it means.
 - Read the lyrics of a song and get three words about its topics.
+- Browse liked songs, playlists, albums, artists, podcasts and episodes, search them and switch between a grid and a list.
 - Open an artist to see the latest release, similar artists, and how many tracks of which genres came out each year.
 - See your top artists and tracks for 4 weeks, 6 months and about a year, and ask for recommendations.
 - Rate a track or an album with five marks from 1 to 10. Four marks are added up and the fifth multiplies the sum, up to 90.
 
-<img src="assets/screens/album.webp" alt="Album page Paper Weather: a radar chart of nine sound features, consistency 89.80%, and ten tracks as dots in two groups" width="100%">
+<img src="assets/screens/groups.webp" alt="Tracks of the playlist Late Shift as numbered dots on a map of energy and danceability, next to four groups with their tags and songs" width="100%">
 
 ## How it is built
 
@@ -45,11 +48,13 @@ The server takes the tracks from Spotify, downloads their audio, turns it into n
 
 Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the consistency uses all 41. The number of groups is chosen by the silhouette score, which shows how well the groups are separated. Only a few numbers near the square root of the number of tracks are compared, so 50 tracks get from 5 to 9 groups, even if they have only two kinds of sound. The numbers of each track are saved in the database at once, so its audio is downloaded once, even when two pages need it at the same time. When a playlist changes, only its new tracks are downloaded, then the whole playlist is grouped again.
 
-The scale of consistency is narrow: in the demo even the two least similar songs get 75%. Compare scores with each other, not with 100%.
+The scale of consistency is narrow: in the demo even the two least similar songs get 75%. That is why the app says it in words first. The limits between the words were set on the demo library, not on real music.
+
+The live demo has no server. While it is built, `backend/export_demo.py` asks the real server for every page of the invented library and saves the answers to one file. The groups, tags and scores there are what the server calculated. Ratings and settings stay in your browser.
 
 | Part | Built with | Where |
 |---|---|---|
-| Interface | React, Recharts, i18next | `frontend/src` |
+| Interface | React, i18next, charts in plain SVG | `frontend/src` |
 | Server | Flask | `backend/app.py`, `backend/routes` |
 | Sound analysis | librosa, scikit-learn, ReccoBeats API | `backend/features_extractor.py`, `backend/cluster_tracks.py` |
 | Lyrics and topics | lyrics.ovh, a language model on Groq | `backend/routes/lyrics.py`, `backend/groq_client.py` |
@@ -59,7 +64,7 @@ The scale of consistency is narrow: in the demo even the two least similar songs
 
 ## Run it
 
-You need Python 3.12 and Node 22 or newer.
+You need Python 3.12, 3.13 or 3.14 and Node 22 or newer.
 
 ```bash
 git clone https://github.com/LatkoArtem/MyMusicMind_project
@@ -71,7 +76,7 @@ pip install -r backend/requirements.txt
 python backend/app.py
 ```
 
-Open http://127.0.0.1:5000. The bar at the top says that this is a demo. Artists, songs, covers, lyrics, topics and audio numbers are invented, and nothing leaves your computer. Grouping, tags, consistency and ratings are calculated by the same code as with real keys.
+Open http://127.0.0.1:5000. The label next to the logo says that this is a demo. Artists, songs, covers, lyrics, topics and audio numbers are invented, and nothing leaves your computer. Grouping, tags, consistency and ratings are calculated by the same code as with real keys.
 
 Or with Docker:
 
@@ -107,9 +112,10 @@ With the same virtual environment:
 ```bash
 pip install -r backend/requirements-dev.txt
 python -m pytest
+cd frontend && npm test
 ```
 
-The tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers. There YouTube and ReccoBeats are stubs, the real yt-dlp only chooses the name of the file, and the parts are written as WAV instead of MP3, so the tests do not need ffmpeg. A test fails if the code makes a request the test did not describe. GitHub Actions runs them on SQLite and on PostgreSQL, builds the interface and starts the Docker image twice: as a demo and with invented keys from `backend/.env`.
+The Python tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers. There YouTube and ReccoBeats are stubs, the real yt-dlp only chooses the name of the file, and the parts are written as WAV instead of MP3, so the tests do not need ffmpeg. A test fails if the code makes a request the test did not describe. The other command checks the words, units and scores of the interface and the answers of the live demo. GitHub Actions runs the Python tests on 3.12, 3.13 and 3.14, on SQLite and on PostgreSQL, builds the interface and starts the Docker image twice: as a demo and with invented keys from `backend/.env`.
 
 What was checked and how:
 
@@ -124,7 +130,6 @@ What was checked and how:
 - Nobody has signed in with a real Spotify account in this version. According to its documentation, Spotify gives personal apps less data since February 2026: no email, no follower counts and no popularity. The tracks of playlists that Spotify itself makes are not available either. The code follows the documentation, but only stubs have confirmed it.
 - The first analysis is slow: every track is downloaded, with a pause after each. If it is interrupted, the next visit goes on from the same track. Only the first 50 tracks of a playlist are analysed.
 - A track whose audio could not be downloaded or read is left out, and the page says how many tracks it shows. The app tries it again at every visit, which makes that page slow to open.
-- The names of the sound features and the tags are in English in both languages.
 - A user can ask for the topics of 10 new songs a day.
 - The older hosted version is offline.
 

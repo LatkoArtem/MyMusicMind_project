@@ -138,7 +138,7 @@ def add_listener():
         db.session.flush()
         for name, kind, scores in RATED:
             title = name if kind == "album" else ALBUM_OF[name]
-            total = round(sum(scores[:4]) * 1.4 * (1 + 0.06747 * (scores[4] - 1)))  # the same formula as RateTrackOrAlbum.js
+            total = round(sum(scores[:4]) * 1.4 * (1 + 0.06747 * (scores[4] - 1)))  # the same formula as frontend/src/logic.js
             db.session.add(Rating(user_id=user.id, spotify_id=ref(name), name=name, type=kind, artist=ALBUMS[title][0],
                                   scores=scores, total_score=total, cover_url=cover(title)[0]["url"]))
         db.session.commit()
