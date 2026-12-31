@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Empty, Picture, Wait, useTitle } from "../ui/basics";
+import { Empty, Page, Picture, Wait, useTitle } from "../ui/basics";
 import { Shared } from "../ui/context";
 import { useTint } from "../ui/Hero";
 import PickDialog from "../ui/PickDialog";
@@ -27,8 +27,8 @@ export default function Compare() {
   const b = known[1] !== a && known[1] || (ready && all.find((one) => one !== a));
   const first = useSound(a), second = useSound(b);
   const broken = [lists.albums, lists.playlists, first.details, second.details].find((answer) => answer.error);
-  if (broken) return <div className="page"><Wait of={broken} /></div>;
-  if (ready && !(a && b)) return <div className="page"><h1>{t("compare.title")}</h1><Empty icon="compare">{t("compare.needTwo")}</Empty></div>;
+  if (broken) return <Page title={t("compare.title")}><Wait of={broken} /></Page>;
+  if (ready && !(a && b)) return <Page title={t("compare.title")}><Empty icon="compare">{t("compare.needTwo")}</Empty></Page>;
 
   if (a && b && (a !== query.get("a") || b !== query.get("b"))) return <Navigate replace to={`/compare?a=${a}&b=${b}`} />; // the address always names both
 

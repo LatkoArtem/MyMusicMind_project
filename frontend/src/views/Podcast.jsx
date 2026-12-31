@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useGet } from "../api";
-import { Wait } from "../ui/basics";
+import { Page, Wait } from "../ui/basics";
 import Hero from "../ui/Hero";
 import { SpotifyLink } from "../ui/SpotifyLink";
 import { cover } from "../logic";
@@ -11,7 +11,7 @@ export default function Podcast() {
   const { id } = useParams();
   const show = useGet(`/podcasts/${id}`);
   const episodes = useGet(`/podcasts/${id}/episodes`);
-  if (show.error) return <div className="page"><Wait of={show} /></div>;
+  if (show.error) return <Page title={t("library.one.podcasts")}><Wait of={show} /></Page>;
   return (
     <div className="page">
       <Hero src={cover(show.data, true)} kind={t("library.one.podcasts")} name={show.data?.name}>

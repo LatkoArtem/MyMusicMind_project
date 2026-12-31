@@ -44,7 +44,7 @@ function Marks({ kind, id }) {
   const before = ratings.data?.find((one) => one.spotify_id === id);
   const [changed, setChanged] = useState();
   const [state, setState] = useState({}); // busy, problem
-  if (!item.data || !ratings.data) return <div className="page"><Wait of={item.error ? item : ratings} /></div>;
+  if (!item.data || !ratings.data) return <Page title={t("rate.title")}><Wait of={item.error ? item : ratings} /></Page>;
 
   const marks = changed || before?.scores || [5, 5, 5, 5, 5];
   const total = totalScore(marks);

@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Empty, Picture, Wait } from "../ui/basics";
+import { Empty, Page, Picture, Wait } from "../ui/basics";
 import { Shared } from "../ui/context";
 import Hero from "../ui/Hero";
 import Radar from "../ui/Radar";
@@ -24,10 +24,10 @@ export default function Sound({ type }) {
   if (isAddress(query.get("with"))) return <Navigate replace to={`/compare?a=${address}&b=${query.get("with")}`} />; // addresses of the earlier version
   if (!address) {
     const broken = [albums, playlists].find((list) => list.error);
-    if (broken) return <div className="page"><Wait of={broken} /></div>;
-    if (albums.data && playlists.data) return <div className="page"><Empty>{t("sound.empty")}</Empty></div>;
+    if (broken) return <Page title={t("nav.sound")}><Wait of={broken} /></Page>;
+    if (albums.data && playlists.data) return <Page title={t("nav.sound")}><Empty>{t("sound.empty")}</Empty></Page>;
   }
-  if (sound.details.error) return <div className="page"><Wait of={sound.details} /></div>;
+  if (sound.details.error) return <Page title={t("nav.sound")}><Wait of={sound.details} /></Page>;
 
   const heard = new Map((report.data?.track_features || []).map((track) => [track.track_id, track]));
   const found = report.data ? groups(report.data.track_features) : [];

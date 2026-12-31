@@ -107,7 +107,7 @@ nav a { transition: color var(--quick), background-color var(--quick); }
 .own-title { display: flex; align-items: center; gap: 16px; min-height: 48px; margin: 8px 8px 0; padding: 0 14px; border-radius: var(--middle); color: var(--soft); font-weight: 650; text-decoration: none; }
 @media (hover: hover) { .own-title:hover { color: var(--text); } }
 .own-tools { display: grid; gap: 12px; padding: 4px 16px 12px; }
-.own-tools .chip { padding: 0 10px; }
+.own-tools .chip { padding: 0 10px; font-size: 13px; }
 .own-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px; }
 .own-list .wait, .own-list .none { padding: 8px 12px; }
 .own-list [aria-current] b { color: var(--first-light); }
@@ -308,7 +308,7 @@ table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .groups > div:last-child { display: grid; gap: 28px; }
 .map { display: grid; gap: 8px; color: var(--soft); font-size: 14px; }
 .map .right { text-align: right; }
-.map .right i { display: inline-block; transform: rotate(90deg); }
+.map .right i { display: inline-block; margin: 0 .25em; transform: rotate(90deg); }
 .map svg { display: block; width: 100%; }
 .map .ground { fill: var(--raised); }
 .dot { cursor: pointer; }

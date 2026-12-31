@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useGet } from "../api";
-import { Picture, Shelf, Tile, Wait } from "../ui/basics";
+import { Page, Picture, Shelf, Tile, Wait } from "../ui/basics";
 import Hero from "../ui/Hero";
 import SongRows from "../ui/SongRows";
 import { SpotifyLink } from "../ui/SpotifyLink";
@@ -17,7 +17,7 @@ export default function Artist() {
   const latest = useGet(name && `/artist_latest_release/${name}`);
   const similar = useGet(name && `/similar_artists/${name}`);
   const years = useGet(name && `/genre_evolution/${name}`);
-  if (artist.error) return <div className="page"><Wait of={artist} /></div>;
+  if (artist.error) return <Page title={t("artist.kindName")}><Wait of={artist} /></Page>;
 
   const { followers, popularity, genres } = artist.data || {};
   /** 404 means that the service has nothing about the artist, not that the page is broken. */
