@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { call, useGet } from "../api";
-import { Choice, Page, Picture, Wait } from "../ui/basics";
-import SongPanel from "../ui/SongPanel";
-import { SongRows } from "./Artist";
+import { Choice, Empty, Page, Shelf, Tile, Wait } from "../ui/basics";
+import SongRows from "../ui/SongRows";
 import { cover } from "../logic";
 
 const PERIODS = ["short_term", "medium_term", "long_term"];
@@ -12,7 +10,6 @@ const PERIODS = ["short_term", "medium_term", "long_term"];
 export default function Trends({ owner }) {
   const { t } = useTranslation();
   const [period, setPeriod] = useState(PERIODS[0]);
-  const [open, setOpen] = useState();
   const artists = useGet(`/spotify/top-artists?time_range=${period}&limit=20`);
   const tracks = useGet(`/spotify/top-tracks?time_range=${period}&limit=50`);
   const ready = artists.data && tracks.data;
@@ -20,29 +17,24 @@ export default function Trends({ owner }) {
   return (
     <Page title={t("trends.title")} lead={t("trends.lead")}>
       <Choice label={t("trends.period")} value={period} onChange={setPeriod} options={PERIODS.map((name) => [name, t(`trends.${name}`)])} />
-      {empty ? <p className="wait">{t("trends.empty")}</p> : (
-        <div className="columns">
-          <section><h2>{t("trends.artists")}</h2>{artists.data ? <ArtistRows artists={artists.data.items} numbered /> : <Wait of={artists} />}</section>
-          <section><h2>{t("trends.tracks")}</h2>{tracks.data ? <SongRows songs={tracks.data.items} onOpen={setOpen} numbered /> : <Wait of={tracks} />}</section>
-        </div>
+      {empty ? <Empty icon="trends">{t("trends.empty")}</Empty> : (
+        <>
+          <Shelf title={t("trends.artists")}>
+            {artists.error ? <li className="wide"><Wait of={artists} /></li> : !artists.data ? Array.from({ length: 5 }, (_, i) => <li key={i}><i className="cover round bone" /></li>)
+              : artists.data.items.map((one, i) => <Tile key={one.id} src={cover(one)} artist name={`${i + 1}. ${one.name}`} under={one.genres?.slice(0, 2).join(", ")} to={`/artists/${one.id}`} />)}
+          </Shelf>
+          <section>
+            <h2>{t("trends.tracks")}</h2>
+            <div className="twice">{tracks.data ? <SongRows songs={tracks.data.items} numbered /> : <Wait of={tracks} lines={8} />}</div>
+          </section>
+        </>
       )}
-      {ready && !empty && <Fresh key={period} owner={owner} topTracks={tracks.data.items.slice(0, 25)} topArtists={artists.data.items.slice(0, 10)} onOpen={setOpen} />}
-      {open && <SongPanel track={open} onClose={() => setOpen()} />}
+      {ready && !empty && <Fresh key={period} owner={owner} topTracks={tracks.data.items.slice(0, 25)} topArtists={artists.data.items.slice(0, 10)} />}
     </Page>
   );
 }
 
-const ArtistRows = ({ artists, numbered }) => (
-  <ol className="rows">
-    {artists.map((artist, i) => (
-      <li key={artist.id}>
-        <Link to={`/artists/${artist.id}`}>{numbered && <i className="rank">{i + 1}</i>}<Picture src={cover(artist)} artist /><span><b>{artist.name}</b><small>{artist.genres?.join(", ")}</small></span></Link>
-      </li>
-    ))}
-  </ol>
-);
-
-function Fresh({ owner, topTracks, topArtists, onOpen }) {
+function Fresh({ owner, topTracks, topArtists }) {
   const { t, i18n } = useTranslation();
   // one browser may be used by several people, and the demo is a separate user too
   const [found, setFound] = useState(() => {
@@ -67,20 +59,15 @@ function Fresh({ owner, topTracks, topArtists, onOpen }) {
 
   return (
     <section className="fresh">
-      <h2>{t("trends.recommendations")}</h2>
-      <p>{t("trends.recommendationsText")}</p>
+      <div className="heading"><h2>{t("trends.recommendations")}</h2><p>{t("trends.recommendationsText")}</p></div>
       <p className="actions">
         <button className="main" onClick={look} disabled={state.busy}>{t(state.busy ? "trends.getting" : "trends.get")}</button>
         {found && <small>{t("trends.updated", { date: new Date(found.updated).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" }) })}</small>}
       </p>
       <div role="status">{state.note && <p>{t("trends.none")}</p>}</div>
       {state.problem && <Wait of={{ error: state.problem, retry: look }} />}
-      {found && (
-        <div className="columns">
-          {found.artists.length > 0 && <div><h3>{t("trends.newArtists")}</h3><ArtistRows artists={found.artists} /></div>}
-          {found.tracks.length > 0 && <div><h3>{t("trends.newTracks")}</h3><SongRows songs={found.tracks} onOpen={onOpen} /></div>}
-        </div>
-      )}
+      {found?.artists.length > 0 && <Shelf title={t("trends.newArtists")}>{found.artists.map((one) => <Tile key={one.id} src={cover(one)} artist name={one.name} under={one.genres?.slice(0, 2).join(", ")} to={`/artists/${one.id}`} />)}</Shelf>}
+      {found?.tracks.length > 0 && <section><h2>{t("trends.newTracks")}</h2><div className="twice"><SongRows songs={found.tracks} /></div></section>}
     </section>
   );
 }

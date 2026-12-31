@@ -1,9 +1,12 @@
 """The demo must open every page without keys and without a single request to the network."""
+import base64
 import json
 from itertools import combinations
+from xml.etree import ElementTree
 
 import pytest
 
+import covers
 import demo
 from calculate_consistency_score import calculate_consistency_score
 
@@ -97,6 +100,22 @@ def test_even_the_least_similar_songs_get_75_percent():
     """The README warns about this narrow scale."""
     songs = [demo.features(demo.ref(song)) for song in demo.MOOD_OF]
     assert round(100 * min(calculate_consistency_score(pair) for pair in combinations(songs, 2))) == 75
+
+
+def test_every_name_has_its_own_picture():
+    """The pictures are drawn by code. The interface reads their main color, so each one has to be a whole SVG with a size."""
+    albums = [demo.album(name)["images"][0]["url"] for name in demo.ALBUMS]
+    others = [make(name)["images"][0]["url"] for make, names in ((demo.playlist, demo.PLAYLISTS), (demo.podcast, demo.SHOWS), (demo.artist, demo.ARTISTS)) for name in names]
+    assert len(set(albums + others)) == len(albums + others)
+    assert covers.cover("Barn Tapes") == covers.cover("Barn Tapes") != covers.cover("Bass Notes")
+    for url in albums + others + [covers.cover("Demo Listener", person=True)[0]["url"]]:
+        picture = ElementTree.fromstring(base64.b64decode(url.removeprefix("data:image/svg+xml;base64,")))
+        assert picture.get("width") == picture.get("height") == "400" and len(picture) > 3
+
+
+def test_a_playlist_shows_the_records_of_its_first_songs():
+    picture = ElementTree.fromstring(base64.b64decode(demo.playlist("Late Shift")["images"][0]["url"].split(",")[1]))
+    assert len(picture) == 4 and all(part.tag.endswith("svg") for part in picture)
 
 
 def test_demo_names_are_unique():

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 
 /** A request to the server. The published demo has no server: demoServer.js answers from a file made by backend/export_demo.py. */
 export async function call(path, method = "GET", body) {
-  if (process.env.REACT_APP_STATIC_DEMO) return (await import("./demoServer")).answer(path, method, body);
+  if (import.meta.env.MODE === "demo") return (await import("./demoServer")).answer(path, method, body);
   const reply = await fetch(path, {
     method,
     credentials: "include",
@@ -14,7 +14,8 @@ export async function call(path, method = "GET", body) {
   return data;
 }
 
-/** The answer for path as { data, error, retry }. Both are empty while it loads. path may be empty. */
+/** The answer for path as { data, error, retry }. Both are empty while it loads. path may be empty.
+ *  An answer is drawn as a transition: React does it in short steps, and the page reacts to the reader in between. */
 export function useGet(path) {
   const [state, setState] = useState({});
   const [attempt, setAttempt] = useState(0);
@@ -24,11 +25,11 @@ export function useGet(path) {
     let wanted = true;
     setState({ path });
     call(path).then(
-      (data) => wanted && setState({ path, data }),
+      (data) => wanted && startTransition(() => setState({ path, data })),
       (error) => wanted && setState({ path, error })
     );
     return () => { wanted = false; };
   }, [path, attempt]);
   const { data, error } = state.path === path ? state : {}; // an answer for the previous address is not shown
-  return { data, error, retry };
+  return useMemo(() => ({ data, error, retry }), [data, error, retry]);
 }

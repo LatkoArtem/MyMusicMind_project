@@ -50,9 +50,9 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm test
-      - name: Build, warnings count as errors
-        run: npm run build
+      - run: npm run build
 
   docker:
     runs-on: ubuntu-latest
