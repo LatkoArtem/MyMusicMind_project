@@ -1,20 +1,22 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cover, names } from "../logic";
-import { Dialog, Picture, Search } from "./basics";
+import { Dialog, Empty, Picture, Search } from "./basics";
+import { Shared } from "./context";
 
-/** Chooses an album or a playlist. lists: { albums, playlists }, without: the address that is already on the chart. */
-export default function PickDialog({ title, lists, without, onPick, onClose }) {
+/** Chooses an album or a playlist. without: the address that is already on the chart. */
+export default function PickDialog({ title, without, onPick, onClose }) {
   const { t } = useTranslation();
+  const { lists } = useContext(Shared);
   const [words, setWords] = useState("");
   const fits = (item) => `${item.name} ${names(item.artists)}`.toLowerCase().includes(words.trim().toLowerCase());
-  const found = ["albums", "playlists"].map((type) => [type, lists[type].filter((item) => fits(item) && `${type}/${item.id}` !== without)]);
+  const found = ["albums", "playlists"].map((type) => [type, (lists[type].data?.items || []).filter((item) => fits(item) && `${type}/${item.id}` !== without)]);
   return (
     <Dialog title={title} onClose={onClose} className="chooser">
       <Search value={words} onChange={setWords} label={t("search")} />
       {found.map(([type, items]) => items.length > 0 && (
         <section key={type}>
-          <h3>{t(`sound.${type}`)}</h3>
+          <h3>{t(`library.${type}`)}</h3>
           <ul className="rows">
             {items.map((item) => (
               <li key={item.id}>
@@ -27,7 +29,7 @@ export default function PickDialog({ title, lists, without, onPick, onClose }) {
           </ul>
         </section>
       ))}
-      {found.every(([, items]) => !items.length) && <p className="wait">{t("nothing")}</p>}
+      {found.every(([, items]) => !items.length) && <Empty icon="search">{t("nothing")}</Empty>}
     </Dialog>
   );
 }

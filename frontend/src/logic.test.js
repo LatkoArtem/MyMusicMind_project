@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { alike, clock, differences, groups, levels, spread, totalScore, valueText } from "./logic.js";
+import { alike, clock, contrast, cover, differences, groups, levels, portrait, spread, tint, totalScore, valueText } from "./logic.js";
 
 const calm = [0.9, 0.3, 0.2, 0, 0.1, -15, 0.04, 78, 0.2];
 const club = [0.1, 0.8, 0.9, 0, 0.1, -5, 0.04, 126, 0.7];
@@ -21,7 +21,8 @@ test("words for the consistency score", () => {
 });
 
 test("the largest differences come first, small ones are not named", () => {
-  assert.deepEqual(differences(calm, club), ["acousticness", "energy", "danceability"]);
+  assert.deepEqual(differences(calm, club).slice(0, 3), [{ key: "acousticness", more: true }, { key: "energy", more: false }, { key: "danceability", more: false }]);
+  assert.deepEqual(differences(club, calm)[0], { key: "acousticness", more: false });
   assert.deepEqual(differences(calm, calm), []);
   assert.deepEqual(spread([{ features: calm }, { features: club }]), ["acousticness", "energy", "danceability"]);
   assert.deepEqual(spread([{ features: calm }, { features: calm }]), []);
@@ -31,6 +32,39 @@ test("groups go from the largest and keep the tags of most tracks", () => {
   const track = (cluster, ...tags) => ({ cluster, tags });
   const found = groups([track(0, "Slow"), track(1, "Fast", "Loud"), track(1, "Fast"), track(1, "Fast", "Live")]);
   assert.deepEqual(found.map(({ tracks, tags }) => [tracks.length, tags]), [[3, ["Fast"]], [1, ["Slow"]]]);
+});
+
+test("a group is named by a tag that no other group has", () => {
+  const track = (cluster, ...tags) => ({ cluster, tags });
+  const found = groups([track(0, "Loud", "Fast"), track(0, "Loud", "Fast"), track(1, "Loud", "Slow"), track(2, "Loud")]);
+  assert.deepEqual(found.map(({ name }) => name), ["Fast", "Slow", undefined]);
+});
+
+test("a sound in words, the most telling first", () => {
+  assert.deepEqual(portrait(calm), ["calm", "acoustic", "quiet", "sad", "slow"]);
+  assert.deepEqual(portrait(club), ["energetic", "loud", "cheerful", "danceable", "fast"]);
+  assert.deepEqual(portrait([0.4, 0.5, 0.5, 0.2, 0.1, -10, 0.05, 100, 0.5]), []);
+});
+
+test("the top of a page takes the main color of the cover and stays dark enough for white text", () => {
+  const paint = (...parts) => new Uint8ClampedArray(parts.flatMap(([count, ...color]) => Array(count).fill([...color, 255]).flat()));
+  const covers = {
+    red: paint([80, 210, 50, 45], [20, 250, 240, 220]), // a light detail does not change the answer
+    dark: paint([90, 12, 8, 40], [10, 255, 255, 255]),
+    yellow: paint([100, 255, 225, 40]),
+    grey: paint([50, 0, 0, 0], [50, 255, 255, 255]),
+  };
+  const [red, dark, yellow, grey] = Object.values(covers).map(tint);
+  assert.ok(red[0] > 2 * red[1] && red[0] > 2 * red[2]);
+  assert.ok(dark[2] > dark[0] && dark[2] > dark[1]);
+  assert.ok(yellow[0] > 3 * yellow[2]);
+  assert.ok(Math.max(...grey) - Math.min(...grey) < 12);
+  for (const color of [red, dark, yellow, grey]) assert.ok(contrast(color, [255, 255, 255]) > 5.5 && contrast(color, [255, 255, 255]) < 8);
+});
+
+test("a small cover is enough everywhere but at the top of a page", () => {
+  const images = [{ url: "640" }, { url: "300" }, { url: "64" }];
+  assert.deepEqual([cover({ images }), cover({ images }, true), cover({ images: [{ url: "one" }] }), cover({ album: { images } }), cover({ images: [] }), cover()], ["300", "640", "one", "300", undefined, undefined]);
 });
 
 test("the score of a rating goes from 6 to 90", () => {
@@ -47,4 +81,14 @@ test("every tag of the server has a name in both languages", () => {
     const { tags: names } = JSON.parse(readFileSync(new URL(`./locales/${language}/translation.json`, import.meta.url)));
     assert.deepEqual(tags.filter((tag) => !names[tag]), []);
   }
+});
+
+test("both languages have the same texts, and a word for every side of a sound", () => {
+  const keys = (part, path = "") => Object.entries(part).flatMap(([key, value]) => (typeof value === "object" && !Array.isArray(value) ? keys(value, `${path}${key}.`) : [`${path}${key}`]));
+  const [en, uk] = ["en", "uk"].map((language) => JSON.parse(readFileSync(new URL(`./locales/${language}/translation.json`, import.meta.url))));
+  const plain = (texts) => [...new Set(keys(texts).map((key) => key.replace(/_(one|few|many|other)$/, "")))].sort();
+  assert.deepEqual(plain(en), plain(uk));
+  const [quiet, loud] = [[1, 0, 0, 1, 1, -60, 1, 40, 0], [0, 1, 1, 0, 0, 0, 0, 250, 1]];
+  for (const word of [...portrait(quiet), ...portrait(loud)]) assert.ok(en.words[word] && uk.words[word], word);
+  for (const { key } of differences(quiet, loud)) assert.ok(en.than[key].more && uk.than[key].less, key);
 });

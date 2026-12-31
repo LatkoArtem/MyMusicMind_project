@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Page } from "../ui/basics";
 
 const TOOLS = [
-  ["React", "https://react.dev"], ["Flask", "https://flask.palletsprojects.com"], ["scikit-learn", "https://scikit-learn.org"], ["librosa", "https://librosa.org"],
+  ["React", "https://react.dev"], ["Vite", "https://vite.dev"], ["Flask", "https://flask.palletsprojects.com"], ["scikit-learn", "https://scikit-learn.org"], ["librosa", "https://librosa.org"],
   ["ReccoBeats", "https://reccobeats.com"], ["Spotify", "https://developer.spotify.com/documentation/web-api"], ["Last.fm", "https://www.last.fm/api"], ["lyrics.ovh", "https://lyrics.ovh"], ["Groq", "https://groq.com"],
 ];
 const REPOSITORY = "https://github.com/LatkoArtem/MyMusicMind_project";
@@ -12,7 +12,7 @@ export default function About({ demo }) {
   const { t } = useTranslation();
   return (
     <Page className="narrow" title={t("about.title")} lead={t("about.text")}>
-      {demo && <p className="panel note">{t("about.demo")}</p>}
+      {demo && <p className="note">{t("about.demo")}</p>}
       <section>
         <h2>{t("about.questions")}</h2>
         {t("about.faq", { returnObjects: true }).map(({ q, a }) => <details key={q} className="question"><summary>{q}</summary><p>{a}</p></details>)}

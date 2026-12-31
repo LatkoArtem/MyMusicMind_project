@@ -32,11 +32,8 @@ jobs:
       - run: npm ci
         working-directory: frontend
       - name: Build the interface that answers from a file instead of a server
-        run: npm run build
+        run: npm run build:demo
         working-directory: frontend
-        env:
-          REACT_APP_STATIC_DEMO: "1"
-          PUBLIC_URL: "."
       - name: Save the answers of the real server for the invented library
         run: python backend/export_demo.py frontend/build/demo.json
       - uses: actions/upload-pages-artifact@v5

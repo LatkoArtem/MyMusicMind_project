@@ -1,6 +1,6 @@
 {
-  "nav": { "main": "Main menu", "sound": "Sound", "library": "Library", "trends": "Trends", "ratings": "Ratings", "about": "About and questions", "account": "Account", "language": "Language", "login": "Log in with Spotify", "logout": "Log out", "skip": "Skip to the content" },
-  "demo": { "tag": "Demo", "note": "Demo library: artists, songs and sound numbers are invented.", "more": "How it works" },
+  "nav": { "main": "Main menu", "sound": "Sound", "compare": "Compare", "trends": "Trends", "ratings": "Ratings", "about": "About and questions", "account": "Account", "language": "Language", "login": "Log in with Spotify", "logout": "Log out", "skip": "Skip to the content" },
+  "demo": { "tag": "Demo: the music is invented", "note": "Demo library: artists, songs, covers and sound numbers are invented." },
   "signInError": {
     "access_denied": "Spotify was not allowed to share your library. Log in again to try once more.",
     "no_profile": "Spotify did not send your profile. If this app is not yours, its owner has to add you in User Management of the Spotify dashboard.",
@@ -18,12 +18,9 @@
   "tracksCount_other": "{{count}} tracks",
 
   "sound": {
-    "title": "How your music sounds",
-    "lead": "Pick an album or a playlist. Its tracks become nine measures, groups and a plain answer: one mood or many.",
-    "playlist": "Playlist",
-    "pickFirst": "Album or playlist", "pickSecond": "Compare with",
-    "add": "Add a second album", "remove": "Remove the comparison",
-    "albums": "Albums", "playlists": "Playlists",
+    "title": "How it sounds",
+    "lead": "MyMusicMind measures every track of an album or a playlist and tells you how it sounds. This is the first album of the library.",
+    "compare": "Compare with another", "minutes": "{{count}} min",
     "empty": "There are no albums or playlists in your library yet. Save an album in Spotify and come back.",
     "listening": "Listening to the tracks",
     "listeningText": "Every new track is downloaded and measured, so the first time can take several minutes. If you leave, the next visit goes on from the same track.",
@@ -33,23 +30,46 @@
     "inService": "ReccoBeats calls it “{{key}}”.",
     "heard": "Measured {{heard}} of {{total}} tracks. The others have no sound to read.",
     "limit": "Only the first 50 tracks of a playlist are measured.",
-    "differ": "The tracks differ most in", "differTwo": "They differ most in", "even": "No measure stands out: the tracks are close in all nine.", "evenTwo": "All nine measures are close.",
+    "differ": "The tracks differ most in", "even": "No measure stands out: the tracks are close in all nine.",
     "apart": "different", "near": "alike", "scoreWhat": "What is this number?",
     "scoreText": "The average similarity of every two tracks, counted from 41 numbers per track. The scale is narrow: in the demo library even the two least similar songs get 75%, and songs of one mood get about 95%. So compare albums with each other, not with 100%.",
     "one": "There is only one track, so there is nothing to compare.",
     "alike": { "same": "Almost all tracks sound alike", "close": "Most tracks sound close", "mixed": "Several different sounds", "different": "The tracks sound very different" }
   },
   "measure": {
-    "acousticness": { "name": "Acoustic", "about": "How likely the track is played on acoustic instruments, without electronics." },
-    "danceability": { "name": "Danceable", "about": "How easy it is to dance to: a steady rhythm and a clear beat give more." },
-    "energy": { "name": "Energy", "about": "How intense the track feels. Fast, loud and noisy tracks get more." },
-    "instrumentalness": { "name": "No vocals", "about": "How likely the track has no singing. Above 50% it is probably an instrumental." },
-    "liveness": { "name": "Live", "about": "How likely the track was recorded in front of an audience." },
-    "loudness": { "name": "Loudness", "about": "The average volume in decibels. Zero is the loudest possible, so −5 dB is louder than −15 dB." },
-    "speechiness": { "name": "Speech", "about": "How much spoken word there is. Rap gets more than singing." },
-    "tempo": { "name": "Tempo", "about": "Beats per minute. 60 is slow, 120 is a usual dance beat, above 160 is very fast." },
-    "valence": { "name": "Mood", "about": "How cheerful the track sounds. A low number means sad or tense, a high one happy." }
+    "acousticness": { "name": "Acoustic", "in": "acoustic sound", "about": "How likely the track is played on acoustic instruments, without electronics." },
+    "danceability": { "name": "Danceable", "in": "danceability", "about": "How easy it is to dance to: a steady rhythm and a clear beat give more." },
+    "energy": { "name": "Energy", "in": "energy", "about": "How intense the track feels. Fast, loud and noisy tracks get more." },
+    "instrumentalness": { "name": "No vocals", "in": "the share of vocals", "about": "How likely the track has no singing. Above 50% it is probably an instrumental." },
+    "liveness": { "name": "Live", "in": "live sound", "about": "How likely the track was recorded in front of an audience." },
+    "loudness": { "name": "Loudness", "in": "loudness", "about": "The average volume in decibels. Zero is the loudest possible, so −5 dB is louder than −15 dB." },
+    "speechiness": { "name": "Speech", "in": "speech", "about": "How much spoken word there is. Rap gets more than singing." },
+    "tempo": { "name": "Tempo", "in": "tempo", "about": "Beats per minute. 60 is slow, 120 is a usual dance beat, above 160 is very fast." },
+    "valence": { "name": "Mood", "in": "mood", "about": "How cheerful the track sounds. A low number means sad or tense, a high one happy." }
   },
+  "words": {
+    "calm": "calm", "energetic": "energetic", "acoustic": "acoustic", "loud": "loud", "quiet": "quiet", "cheerful": "cheerful", "sad": "sad", "danceable": "danceable",
+    "fast": "fast", "slow": "slow", "instrumental": "almost without vocals", "wordy": "full of spoken words", "live": "recorded live",
+    "also": "Also {{list}}.", "none": "A bit of everything", "noneText": "No side stands out: every measure stays near the middle."
+  },
+  "than": {
+    "acousticness": { "more": "more acoustic", "less": "less acoustic" },
+    "danceability": { "more": "more danceable", "less": "less danceable" },
+    "energy": { "more": "more energetic", "less": "calmer" },
+    "instrumentalness": { "more": "more instrumental", "less": "more vocal" },
+    "liveness": { "more": "closer to a concert", "less": "closer to a studio record" },
+    "loudness": { "more": "louder", "less": "quieter" },
+    "speechiness": { "more": "wordier", "less": "less wordy" },
+    "tempo": { "more": "faster", "less": "slower" },
+    "valence": { "more": "more cheerful", "less": "sadder" }
+  },
+  "compare": {
+    "title": "Compare two sounds", "pick": "Choose an album or a playlist", "change": "Change",
+    "than": "{{name}} is {{list}} than {{other}}.", "same": "{{name}} and {{other}} sound almost the same.",
+    "measures": "Measure by measure", "order": "The largest difference comes first.",
+    "needTwo": "A comparison needs two albums or playlists. Save one more in Spotify and come back."
+  },
+  "tracks": { "title": "Tracks", "lead": "The bars show the measures in which these tracks differ most. Open a track to see all nine.", "name": "Title", "group": "Sound group", "time": "Length" },
   "groups": {
     "title": "Which tracks belong together",
     "lead_one": "All tracks fell into {{count}} group by sound.", "lead_other": "The tracks fell into {{count}} groups by sound.",
@@ -57,8 +77,7 @@
     "map": "Map of the tracks: more danceable to the right, more energetic to the top",
     "dance": "More danceable", "energy": "More energetic",
     "group": "Group {{n}}", "noTags": "no common tags",
-    "pick": "Pick a track to see it on the chart above.",
-    "lyrics": "Lyrics and topics", "rate": "Rate", "rateAlbum": "Rate this album", "clear": "Remove the track from the chart"
+    "rate": "Rate this track", "rateAlbum": "Rate this album"
   },
   "tags": {
     "Spoken Word / Podcast / Rap": "spoken word", "Rap / Vocal Heavy": "a lot of speech", "Instrumental / Minimal Vocals": "few vocals", "Fully Instrumental": "instrumental", "Mostly Instrumental": "mostly instrumental",
@@ -69,25 +88,26 @@
     "Ambient / Chill / Calm": "calm", "Meditative / Background Music": "for the background", "Workout / Cardio / Running": "for running", "Mixed / Balanced": "balanced"
   },
   "song": {
-    "album": "Album", "released": "Released", "duration": "Length",
+    "average": "average of {{name}}",
     "lyrics": "Lyrics", "noLyrics": "There are no lyrics for this song on lyrics.ovh.",
     "topics": "Topics", "ask": "Find three topics", "asking": "Reading the lyrics",
     "left_one": "{{count}} new song left today.", "left_other": "{{count}} new songs left today.",
     "wait": "The limit of 10 new songs a day is used up. The next one opens in {{hours}} h {{minutes}} min."
   },
   "library": {
-    "title": "Library", "sections": "Parts of the library",
+    "title": "Library", "yours": "Your library", "everything": "Everything", "all": "Show all", "find": "Search in the library", "filter": "Show in the list", "sections": "Parts of the library",
     "albums": "Albums", "playlists": "Playlists", "liked": "Liked songs", "artists": "Artists", "podcasts": "Podcasts", "episodes": "Episodes",
-    "grid": "Grid", "list": "List", "view": "View", "empty": "This part of your library is empty.",
+    "one": { "albums": "Album", "playlists": "Playlist", "podcasts": "Podcast" },
+    "grid": "Covers", "list": "List", "view": "View", "empty": "This part of your library is empty.",
     "followers": "{{number}} followers"
   },
   "artist": {
-    "back": "All artists", "popularity": "Popularity on Spotify: {{number}} of 100", "latest": "Latest release", "similar": "Similar artists", "top": "Top tracks",
+    "kindName": "Artist", "bio": "Biography", "popularity": "popularity on Spotify {{number}} of 100", "latest": "Latest release", "similar": "Similar artists", "top": "Top tracks",
     "genres": "Tracks and genres by year", "genresText": "How many different tracks came out each year and which genres Last.fm gives them.",
     "noLatest": "No releases found.", "noSimilar": "Last.fm knows no similar artists.", "noGenres": "There are no genres for this artist.", "noBio": "Last.fm has no biography of this artist.",
     "kind": { "album": "album", "single": "single", "compilation": "compilation" }
   },
-  "podcast": { "back": "All podcasts", "episodes": "Episodes" },
+  "podcast": { "episodes": "Episodes" },
   "trends": {
     "title": "What you play most", "lead": "Your top artists and tracks from Spotify, and new music chosen from them.", "period": "Period",
     "short_term": "4 weeks", "medium_term": "6 months", "long_term": "About a year",
@@ -100,7 +120,7 @@
     "all": "All", "track": "Tracks", "album": "Albums", "filter": "Show", "empty": "There are no ratings here yet.", "edit": "Change the rating of {{name}}"
   },
   "rate": {
-    "title": "Rate a track or an album", "back": "All ratings", "kind": "What to rate", "track": "Track", "album": "Album", "find": "Name or artist", "start": "Write a name to find it.",
+    "title": "Rate a track or an album", "back": "Back to all ratings", "your": { "track": "Your rating of a track", "album": "Your rating of an album" }, "kind": "What to rate", "track": "Track", "album": "Album", "find": "Name or artist", "start": "Find it by name, then give five marks from 1 to 10.",
     "save": "Save the rating", "update": "Save the changes", "again": "You have already rated this. Your marks are set below.", "score": "Score", "of": "of 90", "failed": "The rating was not saved. Try again."
   },
   "marks": {

@@ -39,22 +39,65 @@ export function spread(tracks, least = 0.1) {
   return byValue(deviation).filter(([, value]) => value >= least).slice(0, 3).map(([key]) => key);
 }
 
-/** Measures in which two sounds differ the most. */
+/** Measures in which two sounds differ the most, the largest difference first. more: the first sound has a higher value. */
 export function differences(a, b, least = 0.05) {
   const [first, second] = [levels(a), levels(b)];
   return byValue(first.map((value, i) => Math.abs(value - second[i])))
-    .filter(([, value]) => value >= least).slice(0, 3).map(([key]) => key);
+    .filter(([, value]) => value >= least)
+    .map(([key]) => ({ key, more: first[at(key)] > second[at(key)] }));
 }
+const at = (name) => MEASURES.findIndex(({ key }) => key === name);
 
-/** Groups from the largest to the smallest, each with up to five tags that more than half of its tracks have. */
+// Words for a sound, the most telling first. The limits are close to those of the tags on the server.
+const WORDS = [
+  ["calm", "energy", (v) => v <= 0.35], ["energetic", "energy", (v) => v >= 0.6],
+  ["acoustic", "acousticness", (v) => v >= 0.6],
+  ["loud", "loudness", (v) => v >= -7], ["quiet", "loudness", (v) => v <= -13],
+  ["cheerful", "valence", (v) => v >= 0.6], ["sad", "valence", (v) => v <= 0.3],
+  ["danceable", "danceability", (v) => v >= 0.6],
+  ["fast", "tempo", (v) => v >= 125], ["slow", "tempo", (v) => v <= 85],
+  ["instrumental", "instrumentalness", (v) => v >= 0.5],
+  ["wordy", "speechiness", (v) => v >= 0.2],
+  ["live", "liveness", (v) => v >= 0.6],
+];
+
+/** What a sound is like, as keys of the words. Empty when every measure is near the middle. */
+export const portrait = (values) => WORDS.filter(([, key, fits]) => fits(values[at(key)])).map(([word]) => word);
+
+/** Groups from the largest to the smallest, each with up to five tags that more than half of its tracks have.
+ *  name is the first tag that no other group has. */
 export function groups(tracks) {
   const found = new Map();
   tracks.forEach((track) => found.set(track.cluster, [...(found.get(track.cluster) || []), track]));
-  return [...found.values()].sort((a, b) => b.length - a.length).map((members) => {
+  const all = [...found.values()].sort((a, b) => b.length - a.length).map((members) => {
     const tags = new Map();
     members.forEach((track) => track.tags.forEach((tag) => tags.set(tag, (tags.get(tag) || 0) + 1)));
     return { tracks: members, tags: [...tags].filter(([, count]) => count > members.length / 2).slice(0, 5).map(([tag]) => tag) };
   });
+  return all.map((group) => ({ ...group, name: group.tags.find((tag) => all.every((other) => other === group || !other.tags.includes(tag))) }));
+}
+
+const light = (color) => color
+  .map((c) => c / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+export const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+
+/** The main color of a cover for the top of its page. pixels: RGBA one after another. Bright and dark covers
+ *  come out equally dark, so white text can be read on any of them. A cover without color gives a grey. */
+export function tint(pixels) {
+  const hues = Array.from({ length: 12 }, () => [0, 0, 0, 0]); // the sums of red, green and blue, and their weight
+  for (let i = 0; i < pixels.length; i += 4) {
+    const [r, g, b] = pixels.slice(i, i + 3);
+    const high = Math.max(r, g, b), width = high - Math.min(r, g, b);
+    if (width < 24) continue;
+    const hue = (high === r ? (g - b) / width + 6 : high === g ? (b - r) / width + 2 : (r - g) / width + 4) % 6;
+    [r, g, b, 1].forEach((part, n) => { hues[Math.floor(hue * 2)][n] += part * width; });
+  }
+  const [r, g, b, weight] = hues.reduce((best, one) => (one[3] > best[3] ? one : best));
+  let color = weight ? [r, g, b].map((part) => part / weight) : [80, 80, 86];
+  for (let step = 0; step < 60 && light(color) < 0.1; step += 1) color = color.map((part) => Math.min(part * 1.05 + 1, 255));
+  while (light(color) > 0.12) color = color.map((part) => part * 0.96);
+  return color.map(Math.round);
 }
 
 /** The first four marks are added up, the fifth (atmosphere) multiplies the sum. From 6 to 90. */
@@ -63,4 +106,8 @@ export const totalScore = ([rhymes, structure, style, individuality, vibe]) =>
 
 export const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
 export const names = (artists) => (artists || []).map((artist) => artist.name).join(", ");
-export const cover = (item) => item?.images?.[0]?.url || item?.album?.images?.[0]?.url;
+/** Spotify sends a cover in several sizes, from 640 pixels down. The second one is enough everywhere but at the top of a page. */
+export const cover = (item, large) => {
+  const images = item?.images?.length ? item.images : item?.album?.images;
+  return (large ? images?.[0] : images?.[1] || images?.[0])?.url;
+};

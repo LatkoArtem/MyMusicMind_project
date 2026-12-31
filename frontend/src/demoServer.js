@@ -13,8 +13,14 @@ const answers = () => {
 /** Covers repeat hundreds of times, so the file keeps each one once and writes "cover:7" in other places. */
 export function unpack(text) {
   const { covers, ...rest } = JSON.parse(text);
-  return JSON.parse(JSON.stringify(rest), (_, value) =>
-    typeof value === "string" && value.startsWith("cover:") ? covers[value.slice(6)] : value);
+  const fill = (part) => {
+    for (const key in part) {
+      if (typeof part[key] === "object") fill(part[key]);
+      else if (typeof part[key] === "string" && part[key].startsWith("cover:")) part[key] = covers[part[key].slice(6)];
+    }
+    return part;
+  };
+  return fill(rest);
 }
 
 const read = (key, otherwise) => JSON.parse(localStorage.getItem(`demo.${key}`)) ?? otherwise;
