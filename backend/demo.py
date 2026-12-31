@@ -3,7 +3,6 @@
 It starts by itself when there are no Spotify keys, or with DEMO_MODE=1. Artists, songs, verses, topics and audio
 numbers are made up. The routes, grouping, tags, scores and ratings are the same code as with real keys.
 """
-import base64
 import os
 import zlib
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -11,6 +10,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import numpy as np
 from dotenv import load_dotenv
 
+from covers import cover
 from models import Rating, User, db
 
 load_dotenv()
@@ -150,27 +150,10 @@ def ref(name):
     return f"demo{zlib.crc32(name.encode()):08x}"
 
 
-def cover(name):
-    """A picture drawn from the name: the same name always gives the same picture."""
-    seed = zlib.crc32(name.encode())
-    hue, kind, bits = seed % 360, seed // 360 % 3, np.random.RandomState(seed)
-    if kind == 0:
-        shapes = "".join(f'<circle cx="{bits.randint(120, 280)}" cy="{bits.randint(120, 280)}" r="{r}"/>' for r in range(30, 190, 32))
-    elif kind == 1:
-        shapes = "".join(f'<path d="M{x} {200 - h}V{200 + h}"/>' for x, h in zip(range(50, 360, 20), bits.randint(15, 140, 16)))
-    else:
-        shapes = "".join(f'<path d="M0 {y}Q100 {y - a} 200 {y}T400 {y}"/>' for y, a in zip(range(80, 340, 32), bits.randint(20, 120, 9)))
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x2="1" y2="1">'
-           f'<stop stop-color="hsl({hue},70%,42%)"/><stop offset="1" stop-color="hsl({(hue + 70) % 360},75%,16%)"/></linearGradient></defs>'
-           f'<path fill="url(#g)" d="M0 0h400v400H0z"/><g fill="none" stroke="hsl({(hue + 40) % 360},90%,82%)" stroke-width="9" '
-           f'stroke-linecap="round" opacity=".85">{shapes}</g></svg>')
-    return [{"url": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(), "width": 400, "height": 400}]
-
-
 def artist(name):
     followers, popularity, genres, *_ = ARTISTS[name]
     return {"id": ref(name), "name": name, "type": "artist", "followers": {"total": followers}, "popularity": popularity,
-            "genres": [g.lower() for g in genres], "images": cover(name), "external_urls": {"spotify": None}}
+            "genres": [g.lower() for g in genres], "images": cover(name, person=True), "external_urls": {"spotify": None}}
 
 
 def album(name):
@@ -205,7 +188,8 @@ def podcast(name):
 
 def playlist(name):
     description, songs = PLAYLISTS[name]
-    return {"id": ref(name), "name": name, "description": description, "images": cover(name), "public": False, "collaborative": False,
+    records = list(dict.fromkeys(ALBUM_OF[song] for song in songs))
+    return {"id": ref(name), "name": name, "description": description, "images": cover(name, records=records), "public": False, "collaborative": False,
             "owner": {"display_name": "Demo Listener"}, "tracks": {"total": len(songs)}, "external_urls": {"spotify": None}}
 
 
@@ -256,7 +240,7 @@ def spotify(path, query):
     pages = lambda items: {"items": items, "total": len(items), "next": None}
     turned = lambda names: names[(shift := {"medium_term": 3, "long_term": 7}.get(query.get("time_range"), 0)):] + names[:shift]
     whole = {
-        "me": lambda: {"display_name": "Demo Listener", "product": "demo", "images": cover("Demo Listener")},
+        "me": lambda: {"display_name": "Demo Listener", "product": "demo", "images": cover("Demo Listener", person=True)},
         "me/tracks": lambda: pages([{"track": track(s)} for s in LIKED]),
         "me/playlists": lambda: pages([playlist(n) for n in PLAYLISTS]),
         "me/albums": lambda: pages([{"album": album(n)} for n, a in ALBUMS.items() if a[3]]),
