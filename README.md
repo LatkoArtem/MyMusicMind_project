@@ -9,7 +9,7 @@ Reads your Spotify library and shows what is behind your taste: how an album or 
 
 **[Open the live demo](https://latkoartem.github.io/MyMusicMind_project/)**. It shows an invented library, needs no account and runs in the browser. All screenshots here show it.
 
-<img src="assets/screens/compare.webp" alt="Two albums on one radar chart: Night Bus Frequencies is louder and more danceable, Slow Satellites is more acoustic. Next to it both are described in words and nine measures are compared" width="100%">
+<img src="assets/screens/album.webp" alt="The page of an album: its cover and name, a radar chart of nine sound measures, and next to it the words energetic and danceable. The library is at the left" width="100%">
 
 > [!NOTE]
 > This version has not been tried with a real Spotify account yet, only with the demo and with stubs in the tests.
@@ -20,10 +20,10 @@ Reads your Spotify library and shows what is behind your taste: how an album or 
 
 ## What you can do with it
 
-- See how your latest album sounds as soon as you open the app, then choose another album or a playlist.
+- See how your latest album sounds as soon as you open the app, then choose another album or a playlist from the library at the left. On a phone the library is a page of its own.
 - Read in words how alike its tracks are and in which measures they differ most.
-- Put a second album on the same chart and compare the two.
-- See the tracks in groups found by KMeans. Pick a track to put it on the chart next to its album.
+- Put a second album on the same chart, read in words how the two differ, and compare them measure by measure.
+- See the tracks in groups found by KMeans. Open a track to see its own chart with the average of the album drawn over it.
 - Point at a measure, or tap it, to read what it means.
 - Read the lyrics of a song and get three words about its topics.
 - Browse liked songs, playlists, albums, artists, podcasts and episodes, search them and switch between a grid and a list.
@@ -31,7 +31,7 @@ Reads your Spotify library and shows what is behind your taste: how an album or 
 - See your top artists and tracks for 4 weeks, 6 months and about a year, and ask for recommendations.
 - Rate a track or an album with five marks from 1 to 10. Four marks are added up and the fifth multiplies the sum, up to 90.
 
-<img src="assets/screens/groups.webp" alt="Tracks of the playlist Late Shift as numbered dots on a map of energy and danceability, next to four groups with their tags and songs" width="100%">
+<img src="assets/screens/compare.webp" alt="Two albums on one radar chart, each in its own color. The words next to it say that Night Bus Frequencies is less acoustic, more energetic and more cheerful than Slow Satellites" width="100%">
 
 ## How it is built
 
@@ -54,17 +54,17 @@ The live demo has no server. While it is built, `backend/export_demo.py` asks th
 
 | Part | Built with | Where |
 |---|---|---|
-| Interface | React, i18next, charts in plain SVG | `frontend/src` |
+| Interface | React, Vite, i18next, charts in plain SVG | `frontend/src` |
 | Server | Flask | `backend/app.py`, `backend/routes` |
 | Sound analysis | librosa, scikit-learn, ReccoBeats API | `backend/features_extractor.py`, `backend/cluster_tracks.py` |
 | Lyrics and topics | lyrics.ovh, a language model on Groq | `backend/routes/lyrics.py`, `backend/groq_client.py` |
 | Similar music, biographies, genres | Last.fm | `backend/lastfm.py` |
-| Demo library | invented data | `backend/demo.py` |
+| Demo library | invented data, covers drawn by code | `backend/demo.py`, `backend/covers.py` |
 | Data | SQLite or PostgreSQL, SQLAlchemy | `backend/models.py` |
 
 ## Run it
 
-You need Python 3.12, 3.13 or 3.14 and Node 22 or newer.
+You need Python 3.12, 3.13 or 3.14 and Node 22.12 or newer.
 
 ```bash
 git clone https://github.com/LatkoArtem/MyMusicMind_project
@@ -76,7 +76,7 @@ pip install -r backend/requirements.txt
 python backend/app.py
 ```
 
-Open http://127.0.0.1:5000. The label next to the logo says that this is a demo. Artists, songs, covers, lyrics, topics and audio numbers are invented, and nothing leaves your computer. Grouping, tags, consistency and ratings are calculated by the same code as with real keys.
+Open http://127.0.0.1:5000. The label at the top says that the music is invented. Artists, songs, covers, lyrics, topics and audio numbers are invented, and nothing leaves your computer. Grouping, tags, consistency and ratings are calculated by the same code as with real keys.
 
 Or with Docker:
 
@@ -115,7 +115,7 @@ python -m pytest
 cd frontend && npm test
 ```
 
-The Python tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers. There YouTube and ReccoBeats are stubs, the real yt-dlp only chooses the name of the file, and the parts are written as WAV instead of MP3, so the tests do not need ffmpeg. A test fails if the code makes a request the test did not describe. The other command checks the words, units and scores of the interface and the answers of the live demo. GitHub Actions runs the Python tests on 3.12, 3.13 and 3.14, on SQLite and on PostgreSQL, builds the interface and starts the Docker image twice: as a demo and with invented keys from `backend/.env`.
+The Python tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers. There YouTube and ReccoBeats are stubs, the real yt-dlp only chooses the name of the file, and the parts are written as WAV instead of MP3, so the tests do not need ffmpeg. A test fails if the code makes a request the test did not describe. The other command checks the words, units and scores of the interface and the answers of the live demo. GitHub Actions runs the Python tests on 3.12, 3.13 and 3.14, on SQLite and on PostgreSQL, checks the interface with oxlint, builds it and starts the Docker image twice: as a demo and with invented keys from `backend/.env`.
 
 What was checked and how:
 
@@ -137,4 +137,4 @@ This [video](https://youtu.be/nrMMoIYKEvk) shows an earlier version.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The Manrope font comes from npm under the SIL Open Font License 1.1.
