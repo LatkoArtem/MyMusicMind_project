@@ -20,6 +20,7 @@ export default function Sound({ type }) {
   const [first, second] = [albums.data?.items[0], playlists.data?.items[0]];
   const sound = useSound(id ? `${type}/${id}` : first ? `albums/${first.id}` : albums.data && second && `playlists/${second.id}`);
   const { address, item, report, songs } = sound;
+  const recorded = albums.data?.items.find((album) => album.tracks?.items?.some((song) => song.recording)); // only the demo has one
 
   if (isAddress(query.get("with"))) return <Navigate replace to={`/compare?a=${address}&b=${query.get("with")}`} />; // addresses of the earlier version
   if (!address) {
@@ -41,7 +42,8 @@ export default function Sound({ type }) {
     <div className="page">
       <Hero src={cover(item, true)} kind={item ? t(`library.one.${sound.type}`) : ""} name={item?.name}>
         <Facts sound={sound} />
-        {!id && <p className="lead">{t("sound.lead")}</p>}
+        {!id && <p className="lead">{t("sound.lead")} {recorded && <Link to={`/albums/${recorded.id}`}>{t("sound.listen")}</Link>}</p>}
+        {[...songs.values()].some((song) => song.recording) && <p className="lead">{t("sound.real")}</p>}
         <p className="actions">
           <Link className="button main" to={address ? `/compare?a=${address}` : "/compare"}>{t("sound.compare")}</Link>
           {sound.type === "albums" && item && <Link className="button" to={`/rate/album/${item.id}`}>{t("groups.rateAlbum")}</Link>}

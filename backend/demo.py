@@ -2,10 +2,13 @@
 
 It starts by itself when there are no Spotify keys, or with DEMO_MODE=1. Artists, songs, verses, topics and audio
 numbers are made up. The routes, grouping, tags, scores and ratings are the same code as with real keys.
+One album has real recordings with measured numbers: see demo_sound.py.
 """
+import json
 import os
 import re
 import zlib
+from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import numpy as np
@@ -26,6 +29,7 @@ MOODS = {
     "rap": [.16, .78, .64, .01, .19, -6.8, .33, 92, .48],
     "rock": [.03, .45, .92, .04, .32, -4.1, .08, 162, .55],
 }
+RECORDED = json.loads((Path(__file__).parent / "demo_sound.json").read_text())  # song: its file and its 41 measured numbers
 SPREAD = [.05, .05, .05, .04, .04, 1.0, .02, 5, .06]
 
 ARTISTS = {  # name: followers, popularity, genres, followed, similar, bio
@@ -44,6 +48,8 @@ ARTISTS = {  # name: followers, popularity, genres, followed, similar, bio
     "Saltglass": (35610, 49, ["Soul", "R&B"], False, ["Osmo Quarter"], "Saltglass is an invented soul trio."),
     "Kettle Moon Union": (27150, 46, ["Indie", "Rock"], False, ["Tin Comet Parade"], "Kettle Moon Union is an invented indie band."),
     "Juniper Radio": (12890, 38, ["Indie", "Pop"], False, ["Nila Varrow"], "Juniper Radio is an invented one-person pop project."),
+    "Three Functions": (0, 0, ["Electronic", "Ambient"], False, ["Low Orbit Choir", "Harbour Static"],
+                        "Three Functions is an invented trio with a real sound. Each member is a function in backend/demo_sound.py, and each has recorded one track."),
 }
 
 ALBUMS = {  # name: artist, date, kind, saved, tracks with their moods
@@ -74,6 +80,7 @@ ALBUMS = {  # name: artist, date, kind, saved, tracks with their moods
         ("Boil Over", "rock"), ("Moon Dues", "club"), ("Whistle First", "rock")]),
     "Soft Reception": ("Juniper Radio", "2025-01-17", "single", False, [
         ("Soft Reception", "warm"), ("Dial Tone Garden", "warm"), ("Between Stations", "calm")]),
+    "Made of Numbers": ("Three Functions", "2027-01-02", "single", True, [(song, "recorded") for song in RECORDED]),
 }
 
 EARLIER = {  # artist: older releases that only the genre chart uses: name, date, number of songs, genres
@@ -172,6 +179,8 @@ def track(song, full=True):
     seed = zlib.crc32(song.encode())
     body = {"id": ref(song), "name": song, "type": "track", "duration_ms": 130000 + seed % 150000,
             "artists": [artist(ALBUMS[ALBUM_OF[song]][0])], "external_urls": {"spotify": None}}
+    if song in RECORDED:
+        body |= {"recording": RECORDED[song]["file"], "duration_ms": 60000}
     return body | {"album": album(ALBUM_OF[song]), "popularity": 30 + seed % 50} if full else body
 
 
@@ -201,10 +210,12 @@ def releases(name):
 
 
 def features(track_id):
-    """41 invented audio numbers for a song: nine as ReccoBeats gives them, the rest as librosa does."""
+    """41 audio numbers for a song: nine as ReccoBeats gives them, the rest as librosa does. Invented, if the song has no recording."""
     song = SONG_BY_ID.get(track_id)
     if not song:
         return None
+    if song in RECORDED:
+        return np.array(RECORDED[song]["numbers"])
     noise = np.random.RandomState(zlib.crc32(song.encode()))
     base = MOODS[MOOD_OF[song]]
     high = np.array(base) + noise.normal(0, 1, 9) * SPREAD
@@ -220,7 +231,8 @@ def lastfm(query):
     if query["method"] == "artist.getinfo":
         return {"artist": {"bio": {"content": ARTISTS[name][5]}}} if name in ARTISTS else {}
     if query["method"] == "track.getsimilar":
-        likely = [s for n in ARTISTS[name][4] for title, (author, *_, songs) in ALBUMS.items() if author == n for s, _ in songs]
+        # the real Last.fm goes by what people listen to. Here it is the mood too: the demo shows the numbers of both songs side by side
+        likely = [s for n in ARTISTS[name][4] for author, *_, songs in ALBUMS.values() if author == n for s, mood in songs if mood == MOOD_OF[song]]
         return {"similartracks": {"track": [{"name": s, "artist": {"name": ALBUMS[ALBUM_OF[s]][0]}} for s in likely[:int(query["limit"])]]}}
     if query["method"] == "track.gettoptags":
         old = next((tags for title, _, _, tags in EARLIER.get(name, []) if song.startswith(title)), None)

@@ -100,12 +100,24 @@ def test_tops_and_recommendations(visitor):
     assert len(answer["tracks"]) >= 6 and not {t["id"] for t in answer["tracks"]} & library
     assert all(track["because"] in demo.TOP_TRACKS for track in answer["tracks"])
     assert not {a["id"] for a in answer["artists"]} & {a["id"] for a in artists}
+    for track in answer["tracks"]:  # "like Kitchen Light" stands next to the chart, so both songs have to sound alike: danceability, energy and mood
+        own, like = demo.features(track["id"]), demo.features(demo.ref(track["because"]))
+        assert max(abs(own - like)[[1, 2, 8]]) < 0.2, (track["name"], track["because"])
 
 
-def test_even_the_least_similar_songs_get_75_percent():
+def test_even_the_least_similar_songs_get_69_percent():
     """The README warns about this narrow scale."""
     songs = [demo.features(demo.ref(song)) for song in demo.MOOD_OF]
-    assert round(100 * min(calculate_consistency_score(pair) for pair in combinations(songs, 2))) == 75
+    assert round(100 * min(calculate_consistency_score(pair) for pair in combinations(songs, 2))) == 69
+
+
+def test_an_album_with_real_sound(visitor):
+    album = next(a for a in get(visitor, "/albums")["items"] if a["name"] == "Made of Numbers")
+    tracks = get(visitor, f"/albums/{album['id']}/tracks")["items"]
+    assert [track["recording"] for track in tracks] == ["plucked-strings.mp3", "four-on-the-floor.mp3", "slow-pads.mp3"]
+    analysed = get(visitor, f"/analyze_album/{album['id']}")["track_features"]
+    assert [track["features"][:9] for track in analysed] == [demo.RECORDED[track["name"]]["numbers"][:9] for track in tracks]
+    assert "recording" not in demo.track("Kitchen Light")
 
 
 def test_every_name_has_its_own_picture():

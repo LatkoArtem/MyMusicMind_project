@@ -1,7 +1,7 @@
 {
   "nav": { "main": "Main menu", "sound": "Sound", "compare": "Compare", "new": "New for you", "newShort": "New", "trends": "Trends", "ratings": "Ratings", "about": "About and questions", "account": "Account", "settings": "Look and help", "theme": "Theme", "language": "Language", "login": "Log in with Spotify", "logout": "Log out", "skip": "Skip to the content" },
   "theme": { "system": "System", "light": "Light", "dark": "Dark" },
-  "demo": { "listener": "Demo listener", "tag": "Demo: the music is invented", "note": "Demo library: artists, songs, covers and sound numbers are invented." },
+  "demo": { "listener": "Demo listener", "tag": "Demo: the library is invented", "note": "Demo library: artists, songs, covers and sound numbers are invented, except for the three recordings of the album Made of Numbers." },
   "signInError": {
     "access_denied": "Spotify was not allowed to share your library. Log in again to try once more.",
     "no_profile": "Spotify did not send your profile. If this app is not yours, its owner has to add you in User Management of the Spotify dashboard.",
@@ -24,6 +24,8 @@
   "sound": {
     "title": "How it sounds",
     "lead": "MyMusicMind measures every track of an album or a playlist and tells you how it sounds. This is the first album of the library.",
+    "listen": "Listen to three real recordings.",
+    "real": "The sound is real here. The code of this project made the recordings, and the app measured them as it measures any music. Open a track to play it.",
     "compare": "Compare with another", "minutes": "{{count}} min",
     "empty": "There are no albums or playlists in your library yet. Save an album in Spotify and come back.",
     "listening": "Listening to the tracks",
@@ -36,7 +38,7 @@
     "limit": "Only the first 50 tracks of a playlist are measured.",
     "differ": "The tracks differ most in", "even": "No measure stands out: the tracks are close in all nine.",
     "apart": "different", "near": "alike", "scoreWhat": "How is this counted?",
-    "scoreText": "It is the average similarity of every two tracks, counted from 41 numbers per track. Below 87% the tracks sound very different, up to 90% there are several sounds, up to 94% most tracks are close, and above that almost all are alike. The scale is narrow: in the demo library even the two least similar songs get 75%.",
+    "scoreText": "It is the average similarity of every two tracks, counted from 41 numbers per track. Below 87% the tracks sound very different, up to 90% there are several sounds, up to 94% most tracks are close, and above that almost all are alike. The scale is narrow: in the demo library even the two least similar songs get 69%.",
     "one": "There is only one track, so there is nothing to compare.",
     "alike": { "same": "Almost all tracks sound alike", "close": "Most tracks sound close", "mixed": "Several different sounds", "different": "The tracks sound very different" }
   },
@@ -93,7 +95,7 @@
     "Ambient / Chill / Calm": "calm", "Meditative / Background Music": "for the background", "Workout / Cardio / Running": "for running", "Mixed / Balanced": "balanced"
   },
   "song": {
-    "average": "average of {{name}}",
+    "average": "average of {{name}}", "play": "Play {{name}}", "real": "This recording is real, and the numbers below were measured from it.",
     "noSound": "This track has not been measured yet. Open its album, and the app will measure it.", "toAlbum": "Measure the album", "noTopics": "The topics were not found. Try again later.",
     "lyrics": "Lyrics", "noLyrics": "There are no lyrics for this song on lyrics.ovh.",
     "topics": "Topics", "ask": "Find three topics", "asking": "Reading the lyrics",
@@ -120,7 +122,7 @@
     "artists": "Top artists", "tracks": "Top tracks", "empty": "Spotify has no top for this period yet.", "new": "New music close to these"
   },
   "new": {
-    "title": "New for you", "lead": "Music close to what you play most. Songs from your top, saved albums, liked songs and playlists are left out.",
+    "title": "New for you", "lead": "Last.fm names what people with your favourites also play, so the sound can differ from yours. Songs from your top, saved albums, liked songs and playlists are left out.",
     "period": "Based on your top for", "get": "Find new music", "again": "Search again", "getting": "Looking for new music", "updated": "Found {{date}}",
     "tracks": "Tracks", "artists": "Artists", "like": "like {{name}}", "because": "It is here because you often play {{name}}.", "none": "Nothing new was found for this top. Try another period."
   },
@@ -140,7 +142,7 @@
   "about": {
     "title": "About MyMusicMind",
     "text": "MyMusicMind reads your Spotify library and shows in numbers and words how it sounds. I am its only developer, from the server to the interface.",
-    "demo": "This is a demo. The artists, songs, lyrics, topics and sound numbers are invented. The groups, tags and scores were counted from them by the real server code. Ratings stay in this browser if you opened the published demo.",
+    "demo": "This is a demo. The artists, songs, lyrics, topics and sound numbers are invented. Only the album Made of Numbers has real recordings, and its numbers were measured from them. The groups, tags and scores were counted by the real server code. Ratings stay in this browser if you opened the published demo.",
     "questions": "Questions",
     "faq": [
       { "q": "Where do the sound numbers come from?", "a": "The app downloads the audio of a track, cuts three parts of 30 seconds and sends them to ReccoBeats, which returns nine measures. The librosa library adds 32 more numbers from the same parts. The numbers of a track are saved, so each track is downloaded once." },

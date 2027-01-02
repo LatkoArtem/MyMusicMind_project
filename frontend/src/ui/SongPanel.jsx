@@ -55,6 +55,7 @@ function Song({ song, modal, onClose }) {
             <p className="facts">{[album?.release_date?.slice(0, 4), track.duration_ms && clock(track.duration_ms)].filter(Boolean).join(" · ")}</p>
           </div>
         </div>
+        {track.recording && <Recording file={track.recording} name={track.name} />}
         {track.because && <p className="note">{t("new.because", { name: track.because })}</p>}
         <p className="actions">
           <Link className="button" replace={modal} to={`/rate/track/${track.id}`}>{t("groups.rate")}</Link>
@@ -71,6 +72,17 @@ function Song({ song, modal, onClose }) {
         <Lyrics key={`${track.id} ${i18n.language}`} track={track} language={i18n.language} />
       </div>
     </Dialog>
+  );
+}
+
+/** The songs of the demo that have real sound. */
+function Recording({ file, name }) {
+  const { t } = useTranslation();
+  return (
+    <div className="recording">
+      <audio controls preload="none" src={`${import.meta.env.BASE_URL}sound/${file}`} aria-label={t("song.play", { name })} />
+      <p>{t("song.real")}</p>
+    </div>
   );
 }
 
