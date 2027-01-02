@@ -5,7 +5,7 @@
 </picture>
 </p>
 
-Reads your Spotify library and shows what is behind your taste: how an album or a playlist sounds, which of its tracks belong together, what the songs are about. It is for people who want to see their own music in numbers. The interface is in English and Ukrainian.
+Reads your Spotify library and shows what is behind your taste: how an album or a playlist sounds, which of its tracks belong together, what the songs are about. It is for people who want to see their own music in numbers. The interface is in English and Ukrainian, with a dark and a light theme.
 
 **[Open the live demo](https://latkoartem.github.io/MyMusicMind_project/)**. It shows an invented library, needs no account and runs in the browser. All screenshots here show it.
 
@@ -20,18 +20,19 @@ Reads your Spotify library and shows what is behind your taste: how an album or 
 
 ## What you can do with it
 
-- See how your latest album sounds as soon as you open the app, then choose another album or a playlist from the library at the left. On a phone the library is a page of its own.
-- Read in words how alike its tracks are and in which measures they differ most.
+- See how your latest album sounds as soon as you open the app, then choose another album or a playlist from the library at the left. Its search also finds songs and forgives a typo. On a phone the library is a page of its own.
+- Read in words how alike its tracks are, on a scale of four steps, and in which measures they differ most.
 - Put a second album on the same chart, read in words how the two differ, and compare them measure by measure.
 - See the tracks in groups found by KMeans. Open a track to see its own chart with the average of the album drawn over it.
 - Point at a measure, or tap it, to read what it means.
-- Read the lyrics of a song and get three words about its topics.
+- Open any song to see its chart if it has been analysed, read the lyrics and get three words about its topics in the language of the page.
 - Browse liked songs, playlists, albums, artists, podcasts and episodes, search them and switch between a grid and a list.
 - Open an artist to see the latest release, similar artists, and how many tracks of which genres came out each year.
-- See your top artists and tracks for 4 weeks, 6 months and about a year, and ask for recommendations.
+- See your top artists and tracks for 4 weeks, 6 months and about a year.
+- Get new music close to that top. Everything says which of your songs or artists it is like. Songs from your top, saved albums, liked songs and playlists are left out.
 - Rate a track or an album with five marks from 1 to 10. Four marks are added up and the fifth multiplies the sum, up to 90.
 
-<img src="assets/screens/compare.webp" alt="Two albums on one radar chart, each in its own color. The words next to it say that Night Bus Frequencies is less acoustic, more energetic and more cheerful than Slow Satellites" width="100%">
+<img src="assets/screens/compare.webp" alt="Two albums on one radar chart, each in its own color. The words next to it say that Night Bus Frequencies is less acoustic, more energetic and louder than Slow Satellites" width="100%">
 
 ## How it is built
 
@@ -48,7 +49,7 @@ The server takes the tracks from Spotify, downloads their audio, turns it into n
 
 Each track becomes 41 numbers: 9 from the ReccoBeats API, such as energy and tempo, and 32 from librosa. The radar chart, groups and tags use the first 9, the consistency uses all 41. The number of groups is chosen by the silhouette score, which shows how well the groups are separated. Only a few numbers near the square root of the number of tracks are compared, so 50 tracks get from 5 to 9 groups, even if they have only two kinds of sound. The numbers of each track are saved in the database at once, so its audio is downloaded once, even when two pages need it at the same time. When a playlist changes, only its new tracks are downloaded, then the whole playlist is grouped again.
 
-The scale of consistency is narrow: in the demo even the two least similar songs get 75%. That is why the app says it in words first. The limits between the words were set on the demo library, not on real music.
+The scale of consistency is narrow: in the demo even the two least similar songs get 75%. That is why the app shows four steps with words, and the percentages with their limits open under a question. The limits were set on the demo library, not on real music.
 
 The live demo has no server. While it is built, `backend/export_demo.py` asks the real server for every page of the invented library and saves the answers to one file. The groups, tags and scores there are what the server calculated. Ratings and settings stay in your browser.
 
@@ -115,11 +116,11 @@ python -m pytest
 cd frontend && npm test
 ```
 
-The Python tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers. There YouTube and ReccoBeats are stubs, the real yt-dlp only chooses the name of the file, and the parts are written as WAV instead of MP3, so the tests do not need ffmpeg. A test fails if the code makes a request the test did not describe. The other command checks the words, units and scores of the interface and the answers of the live demo. GitHub Actions runs the Python tests on 3.12, 3.13 and 3.14, on SQLite and on PostgreSQL, checks the interface with oxlint, builds it and starts the Docker image twice: as a demo and with invented keys from `backend/.env`.
+The Python tests go through the routes, with invented answers instead of Spotify, Last.fm, lyrics.ovh and Groq. Separate tests cut a synthesized song into parts and turn them into 41 numbers. There YouTube and ReccoBeats are stubs, the real yt-dlp only chooses the name of the file, and the parts are written as WAV instead of MP3, so the tests do not need ffmpeg. A test fails if the code makes a request the test did not describe. The other command checks the words, units, dates, search, map and scores of the interface and the answers of the live demo. GitHub Actions runs the Python tests on 3.12, 3.13 and 3.14, on SQLite and on PostgreSQL, checks the interface with oxlint, builds it and starts the Docker image twice: as a demo and with invented keys from `backend/.env`.
 
 What was checked and how:
 
-- Demo mode: every page in a browser, on a desktop and a phone screen, and in the tests.
+- Demo mode: every page in a browser, on a desktop and a phone screen, in both languages and both themes, and in the tests.
 - Sound numbers: music synthesized for this check, mono and stereo, went through ffmpeg, the live ReccoBeats API and librosa.
 - Lyrics: live requests to lyrics.ovh.
 - Spotify, Last.fm and Groq: only with stubs. No live account was used for this version.
