@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { call, useGet } from "./api";
+import { DEMO, call, useGet } from "./api";
 import { remember, remembered, speak } from "./i18n";
 import { Choice, Icon, Page, Picture, Wait } from "./ui/basics";
 import { Shared, useMedia } from "./ui/context";
@@ -119,7 +119,7 @@ export default function App() {
           </header>
           <i className="edge" ref={edge} />
           <main id="content" tabIndex="-1">
-            {profile?.demo && <Link to="/about" className="phone">{t("demo.tag")}</Link>}
+            {(profile?.demo || (DEMO && !ready && !problem)) && <Link to="/about" className="phone">{t("demo.tag")}</Link>}
             {signInError && <p className="problem" role="alert">{t([`signInError.${signInError}`, "signInError.other"])}</p>}
             <Suspense fallback={<div className="page"><Wait of={{}} /></div>}>
               {problem ? <Page title={t("failedTitle")}><Wait of={{ error: problem, retry: start }} /></Page> : profile !== null || pathname === "/about" ? (

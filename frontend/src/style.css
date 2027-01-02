@@ -229,6 +229,11 @@ main .rows { margin: 0 -12px; }
 .bone.title { width: min(100%, 560px); height: 84px; }
 @keyframes breathe { 50% { opacity: .5; } }
 .wait { display: grid; gap: 20px; padding: 12px 0; }
+/* The names of the tiles take one or two lines */
+.shelf li:has(> .bone)::after { content: ""; display: block; height: 70px; }
+/* Words and buttons wait until their place is known, so that they do not jump. Only the placeholders are seen */
+.hero:has(.bone) > div, .hero:has(.bone) ~ *, main:not(:has(h1)) ~ footer, main:has(.bone) ~ footer { visibility: hidden; }
+.hero .bone { visibility: visible; }
 .wait .bone { height: 28px; width: 92%; }
 .wait .bone:nth-of-type(even) { width: 74%; }
 .empty { display: grid; justify-items: center; gap: 14px; padding: 72px 24px; color: var(--soft); text-align: center; }
