@@ -44,7 +44,7 @@ def heard_before(top_tracks):
     albums = {entry["album"]["id"] for entry in spotify.every("me/albums", limit=50)}
     entries = spotify.every("me/tracks", limit=50)
     for playlist in spotify.every("me/playlists", limit=50):
-        entries += spotify.every(f"playlists/{playlist['id']}/items", limit=50)
+        entries += spotify.every(f"playlists/{playlist['id']}/items", closed=(403, 404), limit=50)  # Spotify hides the songs of its own playlists
     songs = {title(song) for song in top_tracks + [playlist_entry(entry)["track"] for entry in entries] if song and song.get("name") and song.get("artists")}
     return lambda song: title(song) in songs or song["album"]["id"] in albums
 

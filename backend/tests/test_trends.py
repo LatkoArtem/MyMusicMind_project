@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from conftest import LASTFM, SPOTIFY
@@ -52,3 +54,41 @@ def test_what_is_already_in_the_library_is_not_new(ann, net):
     answer = ann.post("/spotify/recommendations", json={"topTracks": top, "topArtists": [{"id": "a", "name": "Ann"}]}).get_json()
     assert [track["name"] for track in answer["tracks"]] == ["New"]
     assert [artist["id"] for artist in answer["artists"]] == ["Stranger"]
+
+
+def new_song(net):
+    """Last.fm and the search of Spotify know one song close to the top: New."""
+    net.on(LASTFM, {"similartracks": {"track": [{"name": "New", "artist": {"name": "Bob"}}]}})
+    net.on(f"{SPOTIFY}/search", {"tracks": {"items": [{"id": "x", "name": "New", "artists": [{"name": "Bob"}], "album": {"id": "album of New"}}]}})
+
+
+TOP = {"topTracks": [{"id": "1", "name": "Top", "artists": [{"name": "Bob"}]}], "topArtists": []}
+
+
+def test_a_short_wait_that_spotify_asks_for_is_kept(ann, net, monkeypatch):
+    """Without the second request the liked songs would look empty, and a liked song would be called new."""
+    slept = []
+    monkeypatch.setattr(time, "sleep", slept.append)
+    new_song(net)
+    library(net)
+    liked = {"items": [{"track": {"id": "another id", "name": "New", "artists": [{"name": "Bob"}]}}]}
+    net.on_each(f"{SPOTIFY}/me/tracks", ({"error": "slow down"}, 429, {"Retry-After": "3"}), (liked, 200))
+    assert ann.post("/spotify/recommendations", json=TOP).get_json()["tracks"] == []
+    assert slept == [3]
+
+
+@pytest.mark.parametrize("part", ["me/tracks", "me/albums", "me/playlists", "me/following", "playlists/p1/items"])
+@pytest.mark.parametrize("status, headers", [(429, {"Retry-After": "80000"}), (429, {}), (500, {})])
+def test_nothing_is_called_new_when_a_part_of_the_library_is_unknown(ann, net, part, status, headers):
+    new_song(net)
+    library(net, playlists={"p1": []})
+    net.on(f"{SPOTIFY}/{part}", {"error": "no"}, status, headers)
+    answer = ann.post("/spotify/recommendations", json=TOP)
+    assert (answer.status_code, answer.get_json()) == (status, {"error": f"Spotify answered {status}"})
+
+
+def test_a_playlist_that_spotify_hides_does_not_stop_the_search(ann, net):
+    new_song(net)
+    library(net, playlists={"p1": []})
+    net.on(f"{SPOTIFY}/playlists/p1/items", {"error": "no"}, 404)
+    assert [track["name"] for track in ann.post("/spotify/recommendations", json=TOP).get_json()["tracks"]] == ["New"]

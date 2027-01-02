@@ -54,8 +54,8 @@ LASTFM = "https://ws.audioscrobbler.com/2.0/"
 
 
 class Reply:
-    def __init__(self, body, status):
-        self.body, self.status_code, self.text, self.headers = body, status, str(body), {}
+    def __init__(self, body, status, headers):
+        self.body, self.status_code, self.text, self.headers = body, status, str(body), headers
 
     def json(self):
         return self.body
@@ -65,12 +65,12 @@ class Net:
     def __init__(self):
         self.answers, self.calls = {}, []
 
-    def on(self, url, body, status=200):
+    def on(self, url, body, status=200, headers={}):
         """body is a value or a function of the query parameters."""
-        self.answers[url] = [(body, status)]
+        self.answers[url] = [(body, status, headers)]
 
     def on_each(self, url, *answers):
-        """A different (body, status) for every next call; the last one stays."""
+        """A different (body, status) or (body, status, headers) for every next call; the last one stays."""
         self.answers[url] = list(answers)
 
     def request(self, url, params=None, **kwargs):
@@ -82,8 +82,8 @@ class Net:
         self.calls.append((address, query, kwargs))
         assert address in self.answers, f"unexpected request to {address}"
         queue = self.answers[address]
-        body, status = queue.pop(0) if len(queue) > 1 else queue[0]
-        return Reply(body(query) if callable(body) else body, status)
+        body, status, *headers = queue.pop(0) if len(queue) > 1 else queue[0]
+        return Reply(body(query) if callable(body) else body, status, *headers or [{}])
 
 
 @pytest.fixture

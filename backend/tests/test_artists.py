@@ -76,6 +76,15 @@ def test_genre_evolution_counts_each_song_once_a_year(ann, net):
     }
 
 
+def test_years_are_not_counted_from_a_part_of_the_albums(ann, net):
+    search(net, artist("Rain"))
+    net.on(f"{SPOTIFY}/artists/id-Rain/albums", {"items": [album("a", "2020"), album("b", "2021")]})
+    net.on(f"{SPOTIFY}/albums/id-a/tracks", {"items": [{"name": "One"}]})
+    net.on(f"{SPOTIFY}/albums/id-b/tracks", {"error": "no"}, 503)
+    net.on(LASTFM, {})
+    assert ann.get("/genre_evolution/Rain").status_code == 503
+
+
 def test_name_with_a_slash(ann, net):
     search(net, artist("AC/DC"))
     net.on(f"{SPOTIFY}/artists/id-AC/DC/albums", {"items": [album("Powerage", "1978")]})
