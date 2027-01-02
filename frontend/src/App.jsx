@@ -33,7 +33,7 @@ export default function App() {
   const [title, setTitle] = useState();
   const [scrolled, setScrolled] = useState(false);
   const pane = useRef(), edge = useRef(), pressed = useRef();
-  const wide = useMedia("(min-width: 1200px)"), phone = useMedia("(max-width: 700px)");
+  const wide = useMedia("(min-width: 1200px)"), slim = useMedia("(max-width: 1100px)"), phone = useMedia("(max-width: 700px)");
   const { pathname, search } = useLocation();
   const signInError = new URLSearchParams(search).get("error");
   const albums = useGet(profile && "/albums"), playlists = useGet(profile && "/playlists"), podcasts = useGet(profile && "/podcasts");
@@ -92,7 +92,7 @@ export default function App() {
               <nav aria-label={t("nav.main")}>
                 {MENU.map(([name, to]) => (
                   <NavLink key={name} to={to} end={to === "/"} className={({ isActive }) => (isActive || inside(name, pathname) ? "active" : "")}>
-                    <Icon name={name} /><span>{t(phone ? [`nav.${name}Short`, `nav.${name}`] : `nav.${name}`)}</span>
+                    <Icon name={name} /><span>{t(slim ? [`nav.${name}Short`, `nav.${name}`] : `nav.${name}`)}</span>
                   </NavLink>
                 ))}
               </nav>
