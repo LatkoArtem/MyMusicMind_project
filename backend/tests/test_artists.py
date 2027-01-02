@@ -60,7 +60,7 @@ def test_latest_release_compares_dates_of_any_precision(ann, net):
     search(net, artist("Rain"))
     net.on(f"{SPOTIFY}/artists/id-Rain/albums", {"items": [album("old", "2019"), album("new", "2024-05"), album("mid", "2023-12-31")]})
     assert ann.get("/artist_latest_release/Rain").get_json() == {
-        "name": "new", "release_date": "2024-05", "release_type": "album", "spotify_url": "spotify/new", "image": None}
+        "id": "id-new", "name": "new", "release_date": "2024-05", "release_type": "album", "spotify_url": "spotify/new", "image": None}
 
 
 def test_genre_evolution_counts_each_song_once_a_year(ann, net):

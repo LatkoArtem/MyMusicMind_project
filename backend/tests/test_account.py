@@ -27,7 +27,7 @@ def test_sign_in_creates_the_user_once(client, app, net):
     sign_in(client, net, display_name="Ann with a new name", id="renamed")  # only account_id never changes
     assert User.query.count() == 1
     profile = client.get("/profile").get_json()
-    assert (profile["id"], profile["language"], profile["display_name"]) == ("acc-ann", "en", "Ann with a new name")
+    assert (profile["id"], profile["language"], profile["display_name"]) == ("acc-ann", None, "Ann with a new name")  # no language yet: the browser decides
 
 
 def test_two_accounts_are_two_users(client, net):
@@ -117,8 +117,9 @@ def test_logout_ends_the_session(ann):
 
 
 def test_language_and_view_mode_are_saved(ann, user):
-    assert ann.post("/profile/settings", json={"language": "uk"}).status_code == 200
     assert ann.post("/profile/settings", json={"viewMode": "list"}).status_code == 200
+    assert ann.get("/profile").get_json()["language"] is None  # a choice of the view does not choose the language
+    assert ann.post("/profile/settings", json={"language": "uk"}).status_code == 200
     profile = ann.get("/profile").get_json()
     assert (profile["language"], profile["viewMode"]) == ("uk", "list")
 
@@ -126,7 +127,7 @@ def test_language_and_view_mode_are_saved(ann, user):
 def test_unknown_language_and_view_mode_are_refused(ann, user):
     assert ann.post("/profile/settings", json={"language": "de"}).status_code == 400
     assert ann.post("/profile/settings", json={"viewMode": "spiral"}).status_code == 400
-    assert (user.language, user.view_mode) == ("en", "grid")
+    assert (user.language, user.view_mode) == (None, "grid")
 
 
 PRIVATE = [
@@ -134,7 +135,7 @@ PRIVATE = [
     "/albums/a1/tracks", "/artists", "/artists/r1", "/artists/r1/top-tracks", "/podcasts", "/podcasts/s1",
     "/podcasts/s1/episodes", "/my-episodes", "/get_lyrics_quota", "/lyrics_topics/t1", "/analyze_album/a1",
     "/analyze_playlist/p1", "/artist_info/id/r1", "/api/search?query=x", "/api/ratings", "/api/track/t1",
-    "/spotify/top-artists", "/spotify/top-tracks", "/similar_artists/Ann",
+    "/spotify/top-artists", "/spotify/top-tracks", "/similar_artists/Ann", "/track_sound/t1",
     "/artist_latest_release/Ann", "/genre_evolution/Ann",
 ]
 

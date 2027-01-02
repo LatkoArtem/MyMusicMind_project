@@ -54,7 +54,7 @@ def collect(client):
         artist = demo.ALBUMS[demo.ALBUM_OF[song]][0]
         if song in demo.VERSES:
             lyrics = get("/get_lyrics?" + urlencode({"song": song, "artist": artist, "track_id": demo.ref(song)}))["lyrics"]
-            topics[demo.ref(song)] = demo.VERSES[song][1].split(", ")
+            topics[demo.ref(song)] = {language: demo.VERSES[song][n].split(", ") for n, language in enumerate(("en", "uk"), 1)}
             assert lyrics == demo.VERSES[song][0]
 
     recommendations = {}
@@ -69,6 +69,8 @@ def collect(client):
     for kind, items in search.items():
         for item in items:
             get(f"/api/{kind[:-1]}/{item['id']}")
+    for item in search["tracks"]:
+        get(f"/track_sound/{item['id']}")
     return {"get": saved, "search": search, "topics": topics, "recommendations": recommendations}
 
 

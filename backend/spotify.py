@@ -32,6 +32,15 @@ def call(path, **params):
     return ask() if reply.status_code == 401 and refresh_token() else reply
 
 
+def every(path, part=lambda data: data, **params):
+    """All items of a list, page by page. part finds the list in the answer. What Spotify does not give counts as empty."""
+    items = []
+    while path:
+        page = part(call(path, **params).json())
+        items, path, params = items + page.get("items", []), page.get("next"), {}
+    return items
+
+
 def find_artist(name):
     """The artist with exactly this name, or the first one that Spotify offers."""
     found = call("search", q=name, type="artist", limit=5).json().get("artists", {}).get("items", [])

@@ -8,9 +8,9 @@ from flask import Blueprint, jsonify, request, session
 
 import external
 from cache_lyrics import get_cached_lyrics, get_cached_lyrics_by_track_id, set_cached_lyrics, set_cached_lyrics_by_track_id
-from groq_client import get_song_themes_from_groq
+from groq_client import LANGUAGES, get_song_themes_from_groq
 from models import UserLyricsTopic, db
-from utils import DAILY_LIMIT, hash_lyrics, topics_of_the_last_day
+from utils import DAILY_LIMIT, hash_lyrics, topics_key, topics_of_the_last_day
 
 bp = Blueprint("lyrics", __name__)
 
@@ -57,28 +57,33 @@ def get_lyrics_quota():
     return jsonify({"requests_left": left, "reset_seconds": int(wait.total_seconds())})
 
 
-def saved_topics(lyrics):
-    row = UserLyricsTopic.query.filter_by(user_id=session["user_id"], lyrics_hash=hash_lyrics(lyrics)).first()
+def asked_language(value):
+    return value if value in LANGUAGES else "en"
+
+
+def saved_topics(lyrics, language):
+    row = UserLyricsTopic.query.filter_by(user_id=session["user_id"], lyrics_hash=topics_key(lyrics, language)).first()
     return row and [topic for topic in (row.topic1, row.topic2, row.topic3) if topic]
 
 
 @bp.route("/analyze_lyrics", methods=["POST"])
 def analyze_lyrics():
-    lyrics = request.get_json().get("lyrics")
+    body = request.get_json()
+    lyrics, language = body.get("lyrics"), asked_language(body.get("language"))
     if not session.get("user_id") or not lyrics:
         return jsonify({"error": "Missing user ID or lyrics"}), 400
 
-    topics = saved_topics(lyrics)
+    topics = saved_topics(lyrics, language)
     if topics:
         return jsonify({"topics": topics, "cached": True})
     if topics_of_the_last_day(session["user_id"]).count() >= DAILY_LIMIT:
         return jsonify({"error": "Daily limit exceeded"}), 429
 
-    topics = get_song_themes_from_groq(lyrics)
+    topics = get_song_themes_from_groq(lyrics, language)
     if not topics:
         return jsonify({"error": "The language model did not return topics. Try again later."}), 502
     columns = dict(zip(("topic1", "topic2", "topic3"), topics + ["", ""]))
-    db.session.add(UserLyricsTopic(user_id=session["user_id"], lyrics_hash=hash_lyrics(lyrics), **columns))
+    db.session.add(UserLyricsTopic(user_id=session["user_id"], lyrics_hash=topics_key(lyrics, language), **columns))
     db.session.commit()
     return jsonify({"topics": topics, "cached": False})
 
@@ -90,5 +95,5 @@ def get_lyrics_topics_by_track_id(track_id):
     lyrics = get_cached_lyrics_by_track_id(track_id)
     if not lyrics:
         return jsonify({"error": "Lyrics not found in cache"}), 404
-    topics = saved_topics(lyrics)
+    topics = saved_topics(lyrics, asked_language(request.args.get("language")))
     return jsonify({"topics": topics or [], "cached": bool(topics)})

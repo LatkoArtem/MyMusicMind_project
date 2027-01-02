@@ -10,6 +10,11 @@ def hash_lyrics(lyrics: str) -> str:
     return hashlib.md5(lyrics.strip().lower().encode()).hexdigest()
 
 
+def topics_key(lyrics: str, language: str) -> str:
+    """Topics are saved for each language. The key of the English ones is the same as in earlier versions."""
+    return hash_lyrics(lyrics if language == "en" else f"{language}: {lyrics}")
+
+
 def topics_of_the_last_day(user_id: int):
     day_ago = datetime.now(timezone.utc) - timedelta(days=1)
     return UserLyricsTopic.query.filter(UserLyricsTopic.user_id == user_id, UserLyricsTopic.created_at >= day_ago)

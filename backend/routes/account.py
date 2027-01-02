@@ -91,7 +91,7 @@ def settings():
         return jsonify({"error": "Unauthorized"}), 401
     data = request.get_json()
     language, view_mode = data.get("language", user.language), data.get("viewMode", user.view_mode)
-    if language not in ("en", "uk") or view_mode not in ("grid", "list"):
+    if language not in (None, "en", "uk") or view_mode not in ("grid", "list"):
         return jsonify({"error": "Unknown language or view mode"}), 400
     user.language, user.view_mode = language, view_mode
     db.session.commit()

@@ -7,7 +7,7 @@ db = SQLAlchemy()
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     spotify_id = db.Column(db.String(64), unique=True)
-    language = db.Column(db.String(4), default="en")
+    language = db.Column(db.String(4))  # empty until the person chooses: the interface follows the browser
     view_mode = db.Column(db.String, default="grid") 
 
 class UserLyricsTopic(db.Model):
