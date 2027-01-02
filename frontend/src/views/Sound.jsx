@@ -9,7 +9,7 @@ import { AboutScore, Alike, Listening, Measures, isAddress, useSound } from "../
 import { SpotifyLink } from "../ui/SpotifyLink";
 import TrackMap from "../ui/TrackMap";
 import { capital, useWords } from "../ui/words";
-import { MEASURES, clock, cover, groups, levels, names, spread, valueText } from "../logic";
+import { MEASURES, clock, cover, groups, levels, names, spread } from "../logic";
 
 /** The main page. It opens the first album of the library, or the one from the address. */
 export default function Sound({ type }) {
@@ -49,8 +49,8 @@ export default function Sound({ type }) {
         </p>
       </Hero>
       <Overview sound={sound} />
-      <Tracks sound={sound} heard={heard} found={found} chosen={opened?.track.id} show={show} />
-      {found.length > 0 && <Groups found={found} chosen={opened?.track.id} show={show} />}
+      <Tracks sound={sound} heard={heard} found={found} chosen={opened?.track?.id} show={show} />
+      {found.length > 0 && <Groups found={found} chosen={opened?.track?.id} show={show} />}
     </div>
   );
 }
@@ -89,12 +89,12 @@ function Overview({ sound }) {
           <div>
             <p className="kind">{t("sound.title")}</p>
             <h2 className="big">{headline(report.feature_vector)}</h2>
-            <p className="lead">{rest(report.feature_vector)}</p>
+            <p className="lead">{rest(report.feature_vector, report.consistency_score)}</p>
           </div>
           <div>
             <Alike report={report} />
             {report.track_features.length > 1 && <p className="lead">{differ.length ? `${t("sound.differ")} ${list(differ.map((key) => t(`measure.${key}.in`)))}.` : t("sound.even")}</p>}
-            <AboutScore />
+            {report.track_features.length > 1 && <AboutScore of={[[name, report]]} />}
           </div>
           <Measures values={report.feature_vector} active={active} setActive={setActive} />
         </div>
@@ -131,10 +131,10 @@ function Tracks({ sound, heard, found, chosen, show }) {
                   <td className="number">{i + 1}</td>
                   <td>
                     <button aria-pressed={song.id === chosen} onClick={() => show(song.id)}>{song.name}</button>
-                    <small>{type === "playlists" && <span>{names(song.artists)}</span>}{track && <span className="short"><GroupName group={found[n]} n={n} /></span>}</small>
+                    <small>{type === "playlists" && <span>{names(song.artists)}</span>}{track && <span className="short"><GroupName n={n} /></span>}</small>
                   </td>
                   {shown.map((key) => <Level key={key} name={key} track={track} />)}
-                  <td className="kin">{track && <GroupName group={found[n]} n={n} />}</td>
+                  <td className="kin">{track && <GroupName n={n} />}</td>
                   <td className="time">{song.duration_ms > 0 && clock(song.duration_ms)}</td>
                 </tr>
               );
@@ -148,31 +148,33 @@ function Tracks({ sound, heard, found, chosen, show }) {
 }
 
 function Level({ name, track }) {
+  const { value } = useWords();
   const i = MEASURES.findIndex(({ key }) => key === name);
-  return <td className="level">{track && <><span className="line"><i style={{ width: `${levels(track.features)[i] * 100}%` }} /></span><span>{valueText(name, track.features[i])}</span></>}</td>;
+  return <td className="level">{track && <><span className="line"><i style={{ width: `${levels(track.features)[i] * 100}%` }} /></span><span>{value(name, track.features[i])}</span></>}</td>;
 }
 
-const title = (t, group, n) => (group.name ? capital(t([`tags.${group.name}`, group.name])) : t("groups.group", { n: n + 1 }));
 const look = (n) => `group-${Math.min(n, 3)}`;
 
-function GroupName({ group, n }) {
+/** In the row of a track the group has only its number: what most of the group is like may be untrue for this track. */
+function GroupName({ n }) {
   const { t } = useTranslation();
-  return <span className={`badge ${look(n)}`}><i>{n + 1}</i>{title(t, group, n)}</span>;
+  return <span className={`badge ${look(n)}`}><i aria-hidden="true">{n + 1}</i>{t("groups.group", { n: n + 1 })}</span>;
 }
 
 function Groups({ found, chosen, show }) {
   const { t } = useTranslation();
+  const tag = (name) => t([`tags.${name}`, name]);
   return (
     <section>
-      <div className="heading"><h2>{t("groups.title")}</h2><p>{t("groups.lead", { count: found.length })}</p></div>
+      <div className="heading"><h2>{t("groups.title")}</h2><p>{t("groups.lead", { count: found.length })} {t("groups.most")}</p></div>
       <div className="groups">
         <TrackMap chosen={chosen} onChoose={(track) => show(track.track_id)}
           points={found.flatMap(({ tracks }, n) => tracks.map((track) => ({ track, look: look(n), text: n + 1 })))} />
         <div>
           {found.map((group, n) => (
             <div key={n} className={`group ${look(n)}`}>
-              <h3><i>{n + 1}</i>{title(t, group, n)}<small>{t("tracksCount", { count: group.tracks.length })}</small></h3>
-              <p>{group.tags.length ? capital(group.tags.map((tag) => t([`tags.${tag}`, tag])).join(", ")) : t("groups.noTags")}</p>
+              <h3><i>{n + 1}</i>{group.name ? (group.tracks.length > 1 ? t("groups.mostly", { tag: tag(group.name) }) : capital(tag(group.name))) : t("groups.group", { n: n + 1 })}<small>{t("tracksCount", { count: group.tracks.length })}</small></h3>
+              <p>{capital(group.tags.filter((name) => name !== group.name).map(tag).join(", ")) || (!group.name && t("groups.noTags"))}</p>
               <Names tracks={group.tracks} chosen={chosen} show={show} />
             </div>
           ))}

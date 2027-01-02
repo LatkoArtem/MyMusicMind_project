@@ -10,7 +10,7 @@ export default function SongRows({ songs, numbered, under = (song) => names(song
     <ol className="rows">
       {songs.map((song, i) => (
         <li key={song.id}>
-          <button onClick={() => open({ track: song })} aria-pressed={opened?.track.id === song.id}>
+          <button onClick={() => open({ track: song })} aria-pressed={opened?.track?.id === song.id}>
             {numbered && <i className="rank">{i + 1}</i>}
             <Picture src={cover(song)} />
             <span><b>{song.name}</b><small>{under(song)}</small></span>

@@ -1,19 +1,23 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { alike, clock, contrast, cover, differences, groups, levels, portrait, spread, tint, totalScore, valueText } from "./logic.js";
+import { alike, clock, contrast, cover, day, differences, groups, levels, places, portrait, search, spread, tint, totalScore, valueText } from "./logic.js";
 
 const calm = [0.9, 0.3, 0.2, 0, 0.1, -15, 0.04, 78, 0.2];
 const club = [0.1, 0.8, 0.9, 0, 0.1, -5, 0.04, 126, 0.7];
 
 test("every measure lands between 0 and 1", () => {
   assert.deepEqual(levels([0, 0.5, 1, 0, 0, -60, 0, 40, 1]), [0, 0.5, 1, 0, 0, 0, 0, 0, 1]);
+  assert.deepEqual(levels([0, 0.5, 1, 0, 0, -15, 0, 90, 1]), [0, 0.5, 1, 0, 0, 0.25, 0, 0.25, 1]); // a quiet and slow sound is low on the chart
   assert.deepEqual(levels([-1, 2, 1, 0, 0, 5, 0, 300, 1]), [0, 1, 1, 0, 0, 1, 0, 1, 1]);
 });
 
 test("values are written with their units", () => {
   assert.deepEqual([valueText("energy", 0.456), valueText("loudness", -5.2), valueText("tempo", 125.6)], ["46%", "−5.2 dB", "126 BPM"]);
+  assert.deepEqual([valueText("loudness", -5.2, "uk", "дБ"), valueText("tempo", 125.6, "uk", "уд/хв")], ["−5,2 дБ", "126 уд/хв"]);
   assert.equal(clock(125000), "2:05");
+  assert.deepEqual(["2024-03-15", "2024-03", "2024", undefined].map((text) => day(text, "en")), ["15 March 2024", "March 2024", "2024", ""]);
+  assert.match(day("2024-03-15", "uk"), /^15 березня 2024/);
 });
 
 test("words for the consistency score", () => {
@@ -38,6 +42,23 @@ test("a group is named by a tag that no other group has", () => {
   const track = (cluster, ...tags) => ({ cluster, tags });
   const found = groups([track(0, "Loud", "Fast"), track(0, "Loud", "Fast"), track(1, "Loud", "Slow"), track(2, "Loud")]);
   assert.deepEqual(found.map(({ name }) => name), ["Fast", "Slow", undefined]);
+});
+
+test("the map fits its tracks, and no dot covers another", () => {
+  const track = (danceability, energy) => ({ features: [0, danceability, energy, 0, 0, 0, 0, 0, 0] });
+  const tracks = [track(0.31, 0.22), track(0.31, 0.22), track(0.32, 0.22), track(0.62, 0.71)];
+  const { ends, spots } = places(tracks, 0.08);
+  assert.deepEqual(ends, [[0.3, 0.7], [0.2, 0.8]]);
+  spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.079)));
+  for (const part of spots.flat()) assert.ok(part >= 0 && part <= 1);
+  assert.ok(spots[3][0] > spots[0][0] + 0.5 && spots[3][1] > spots[0][1] + 0.5); // the places still mean what they did
+});
+
+test("search forgives case, commas, the order of words and a typo, and keeps only the best", () => {
+  const items = ["Dust, Cataloguing Low Orbit Choir", "Tunnel Harbour Static", "Aunt Vera's Radio Osmo Quarter", "Пісня про ліс"];
+  const find = (query) => search(items, query, (item) => item).map((item) => items.indexOf(item));
+  assert.deepEqual(["dust cataloguing", "STATIC tunnel", "tunel", "aunt veras", "ліс", "zzz"].map(find), [[0], [1], [1], [2], [3], []]);
+  assert.equal(find(" ").length, 4);
 });
 
 test("a sound in words, the most telling first", () => {

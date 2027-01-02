@@ -7,7 +7,7 @@ const file = JSON.stringify({
   covers: ["data:image/one"],
   get: { "/profile": { language: "en", viewMode: "grid" }, "/api/ratings": [{ id: 4, spotify_id: "b", scores: [5, 5, 5, 5, 5], total_score: 36 }], "/albums": { items: [] } },
   search: { tracks: [song], albums: [] },
-  topics: { a: ["city", "night"] },
+  topics: { a: { en: ["city", "night"], uk: ["місто", "ніч"] } },
   recommendations: { a: { tracks: [song], artists: [] } },
 });
 
@@ -21,6 +21,7 @@ test("saved answers, search and settings", async () => {
   assert.deepEqual(await answer("/albums"), { items: [] });
   await assert.rejects(answer("/albums/none"), { status: 404 });
   assert.equal((await answer("/api/search?type=track&query=harbour")).tracks[0].name, "Neon Umbrella");
+  assert.equal((await answer("/api/search?type=track&query=static%20neon%20umbrela")).tracks.length, 1);
   assert.deepEqual((await answer("/api/search?type=track&query=zzz")).tracks, []);
   await answer("/profile/settings", "POST", { language: "uk" });
   assert.deepEqual(await answer("/profile"), { language: "uk", viewMode: "grid" });
@@ -35,9 +36,10 @@ test("a rating is added once and can be changed", async () => {
 });
 
 test("topics are remembered, recommendations follow the top track", async () => {
-  assert.deepEqual((await answer("/lyrics_topics/a")).topics, []);
-  assert.deepEqual((await answer("/analyze_lyrics", "POST", { track_id: "a" })).topics, ["city", "night"]);
-  assert.deepEqual((await answer("/lyrics_topics/a")).topics, ["city", "night"]);
+  assert.deepEqual((await answer("/lyrics_topics/a?language=uk")).topics, []);
+  assert.deepEqual((await answer("/analyze_lyrics", "POST", { track_id: "a", language: "uk" })).topics, ["місто", "ніч"]);
+  assert.deepEqual((await answer("/lyrics_topics/a?language=uk")).topics, ["місто", "ніч"]);
+  assert.deepEqual((await answer("/lyrics_topics/a?language=en")).topics, ["city", "night"]);
   assert.equal((await answer("/get_lyrics_quota")).requests_left, 9);
   assert.equal((await answer("/spotify/recommendations", "POST", { topTracks: [{ id: "a" }] })).tracks.length, 1);
 });
