@@ -121,16 +121,20 @@ function distance(a, b) {
   }
   return row[b.length];
 }
-const typo = (asked, own) => asked.length > 3 && [-1, 0, 1].some((more) => distance(asked, own.slice(0, asked.length + more)) <= (asked.length > 7 ? 2 : 1));
+/** A mistake is forgiven in a word of five letters or more, but not in its first letter: "light" is not "night". */
+const typo = (asked, own) => asked.length > 4 && asked[0] === own[0] && [-1, 0, 1].some((more) => distance(asked, own.slice(0, asked.length + more)) <= (asked.length > 7 ? 2 : 1));
+/** A short word is looked for only where words begin: "of" is not in "soft". */
+const fit = (asked, own) => ((asked.length > 3 ? own.includes(asked) : own.startsWith(asked)) ? 1 : typo(asked, own) ? 0.5 : 0);
 
-/** The items whose text fits the query best. Case, commas and the order of words do not matter, and a word with a typo
- *  counts for less than an exact one. text: what to look in, a function of an item. */
+/** The items whose text has every word of the query. Case, commas and the order of words do not matter. Words with a typo
+ *  count when nothing fits exactly. text: what to look in, a function of an item. */
 export function search(items, query, text) {
   const asked = words(query);
   if (!asked.length) return items;
   const fits = items.map((item) => {
     const own = words(text(item));
-    return asked.reduce((sum, word) => sum + (own.some((one) => one.includes(word)) ? 1 : own.some((one) => typo(word, one)) ? 0.5 : 0), 0);
+    const each = asked.map((word) => Math.max(0, ...own.map((one) => fit(word, one))));
+    return each.includes(0) ? 0 : each.reduce((sum, one) => sum + one, 0);
   });
   const best = Math.max(...fits);
   return best > 0 ? items.filter((_, i) => fits[i] === best) : [];

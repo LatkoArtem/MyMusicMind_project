@@ -13,7 +13,7 @@ export default function TrackMap({ points, chosen, onChoose }) {
   const key = points.map(({ track }) => track.track_id).join();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- points are a new list at every drawing, the key tells when the tracks change
   const { ends: [dance, energy], spots } = useMemo(() => places(points.map(({ track }) => track), GAP), [key]);
-  const shown = points.findIndex(({ track }) => track.track_id === (near || chosen));
+  const shown = points.findIndex(({ track }) => track.track_id === near && near !== chosen); // the panel already names the chosen one
   const name = points[shown]?.track.track_name;
   const [x, y] = name ? [at(spots[shown][0]), SIZE - at(spots[shown][1])] : [];
   // about 9 units for a letter: the name stays inside the map

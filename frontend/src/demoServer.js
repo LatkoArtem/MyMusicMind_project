@@ -1,6 +1,7 @@
 // The published demo runs without a server. backend/export_demo.py saves the answers of the real server to demo.json,
 // and this file finds them by address. Ratings and settings stay in this browser.
 import { search as find } from "./logic.js";
+import { remember, remembered } from "./storage.js";
 
 let file;
 const answers = () => {
@@ -25,8 +26,8 @@ export function unpack(text) {
   return fill(rest);
 }
 
-const read = (key, otherwise) => JSON.parse(localStorage.getItem(`demo.${key}`)) ?? otherwise;
-const save = (key, value) => localStorage.setItem(`demo.${key}`, JSON.stringify(value));
+const read = (key, otherwise) => JSON.parse(remembered(`demo.${key}`)) ?? otherwise;
+const save = (key, value) => remember(`demo.${key}`, JSON.stringify(value));
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 let asked = 0;
 

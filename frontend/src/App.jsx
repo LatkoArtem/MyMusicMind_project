@@ -2,12 +2,13 @@ import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { DEMO, call, useGet } from "./api";
-import { remember, remembered, speak } from "./i18n";
+import { speak } from "./i18n";
 import { Choice, Icon, Page, Picture, Wait } from "./ui/basics";
 import { Shared, useMedia } from "./ui/context";
 import Own from "./ui/Own";
 import Radar from "./ui/Radar";
 import { cover } from "./logic";
+import { remember, remembered } from "./storage";
 import Sound from "./views/Sound";
 import logo from "./images/logo.webp";
 

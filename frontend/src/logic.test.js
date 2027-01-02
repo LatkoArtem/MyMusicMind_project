@@ -61,6 +61,16 @@ test("search forgives case, commas, the order of words and a typo, and keeps onl
   assert.equal(find(" ").length, 4);
 });
 
+test("search needs every word and does not take one word for another", () => {
+  const items = ["Rooftop Weather Report Osmo Quarter", "Carnival of Small Engines", "Soft Reception", "Neon Umbrella", "Night Bus Frequencies", "Perigee"];
+  const find = (query) => search(items, query, (item) => item);
+  for (const query of ["Shape of You", "Numb", "The Beatles", "Kitchen Light", "light", "numbrella"]) assert.deepEqual(find(query), [], query);
+  assert.deepEqual(find("of"), ["Carnival of Small Engines"]); // a short word is looked for where words begin: not in "Soft" or "Rooftop"
+  assert.deepEqual(find("osmo wether"), ["Rooftop Weather Report Osmo Quarter"]);
+  assert.deepEqual(find("nigth bus"), ["Night Bus Frequencies"]);
+  assert.deepEqual(find("umbrel"), ["Neon Umbrella"]);
+});
+
 test("a sound in words, the most telling first", () => {
   assert.deepEqual(portrait(calm), ["calm", "acoustic", "quiet", "sad", "slow"]);
   assert.deepEqual(portrait(club), ["energetic", "loud", "cheerful", "danceable", "fast"]);

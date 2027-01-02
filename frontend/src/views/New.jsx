@@ -4,8 +4,8 @@ import { call } from "../api";
 import { Empty, Page, Shelf, Tile, Wait } from "../ui/basics";
 import { Shared } from "../ui/context";
 import SongRows from "../ui/SongRows";
-import { remember, remembered } from "../i18n";
 import { cover, names } from "../logic";
+import { remember, remembered } from "../storage";
 import { useTop } from "./Trends";
 
 /** Music that the listener does not have yet, found from the top of a period. */

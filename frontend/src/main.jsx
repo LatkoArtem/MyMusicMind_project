@@ -2,7 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, HashRouter } from "react-router-dom";
 import { DEMO } from "./api";
-import { firstLanguage, speak } from "./i18n";
+import { speak } from "./i18n";
+import { firstLanguage } from "./storage";
 import "./style.css";
 import App from "./App";
 

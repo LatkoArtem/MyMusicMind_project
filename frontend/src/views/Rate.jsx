@@ -94,7 +94,7 @@ function Marks({ kind, id }) {
               <b>{marks[i] || "–"}</b>
               <span className="cells">
                 {Array.from({ length: 10 }, (_, n) => <i key={n} className={n < marks[i] ? "on" : ""}>{n + 1}</i>)}
-                <input type="range" min="0" max="10" value={marks[i]} aria-valuetext={marks[i] ? undefined : t("rate.unset")} onChange={(e) => setChanged(marks.map((mark, n) => (n === i ? Number(e.target.value) : mark)))} />
+                <input type="range" min="0" max="10" value={marks[i]} aria-valuetext={marks[i] ? undefined : t("rate.unset")} onChange={(e) => setChanged(marks.map((mark, n) => (n === i ? Math.max(1, e.target.value) : mark)))} />
               </span>
             </label>
           ))}
