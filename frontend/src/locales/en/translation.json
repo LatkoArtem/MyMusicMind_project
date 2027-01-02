@@ -96,6 +96,7 @@
   },
   "song": {
     "average": "average of {{name}}", "play": "Play {{name}}", "real": "This recording is real, and the numbers below were measured from it.",
+    "tempo": { "plucked-strings": "Without drums the tempo comes out wrong: here it is really 96 BPM.", "slow-pads": "Only the tempo means nothing here: this track has no beat." },
     "noSound": "This track has not been measured yet. Open its album, and the app will measure it.", "toAlbum": "Measure the album", "noTopics": "The topics were not found. Try again later.",
     "lyrics": "Lyrics", "noLyrics": "There are no lyrics for this song on lyrics.ovh.",
     "topics": "Topics", "ask": "Find three topics", "asking": "Reading the lyrics",

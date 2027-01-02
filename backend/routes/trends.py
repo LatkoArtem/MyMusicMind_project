@@ -24,14 +24,20 @@ def on_spotify(queries, item_type, known):
     """The first search result for each query, without repeats and without what the listener already has.
 
     queries: what to look for -> the song or the artist of the listener it is similar to. known: a function of an item.
+    Also gives the last refusal of Spotify, if there was one. One failed search is left out, but after 429 there is no use to go on.
     """
-    found = {}
+    found, refused = {}, None
     for query, because in queries.items():
         reply = spotify.call("search", q=query, type=item_type, limit=1)
-        items = reply.json().get(f"{item_type}s", {}).get("items", []) if reply.status_code == 200 else []
+        if reply.status_code != 200:
+            refused = reply.status_code
+            if refused == 429:
+                break
+            continue
+        items = reply.json().get(f"{item_type}s", {}).get("items", [])
         if items and items[0]["id"] not in found and not known(items[0]):
             found[items[0]["id"]] = items[0] | {"because": because}
-    return list(found.values())
+    return list(found.values()), refused
 
 
 def title(song):
@@ -62,8 +68,12 @@ def recommendations():
         for one in lastfm.similar_artists(artist["name"], limit=3):
             similar_artists.setdefault(one["name"], artist["name"])
     followed = {a["id"] for a in artists + spotify.every("me/following", part=lambda data: data.get("artists", {}), type="artist", limit=50)}
+    new_tracks, no_tracks = on_spotify(similar_tracks, "track", heard_before(tracks))
+    new_artists, no_artists = on_spotify(similar_artists, "artist", lambda artist: artist["id"] in followed)
+    if (refused := no_tracks or no_artists) and not new_tracks and not new_artists:
+        raise spotify.Refused(refused)  # not the same as no new music
     return jsonify({
-        "tracks": on_spotify(similar_tracks, "track", heard_before(tracks)),
-        "artists": on_spotify(similar_artists, "artist", lambda artist: artist["id"] in followed),
+        "tracks": new_tracks,
+        "artists": new_artists,
         "last_updated": datetime.now(timezone.utc).isoformat(),
     })

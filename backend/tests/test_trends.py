@@ -87,6 +87,27 @@ def test_nothing_is_called_new_when_a_part_of_the_library_is_unknown(ann, net, p
     assert (answer.status_code, answer.get_json()) == (status, {"error": f"Spotify answered {status}"})
 
 
+@pytest.mark.parametrize("status", [429, 500])
+def test_a_refused_search_is_not_an_empty_one(ann, net, status):
+    new_song(net)
+    library(net)
+    net.on(f"{SPOTIFY}/search", {"error": "no"}, status)
+    assert ann.post("/spotify/recommendations", json=TOP).status_code == status
+
+
+def test_one_page_waits_for_spotify_only_so_long(ann, net, monkeypatch):
+    """Spotify lets every second search through. What was found before the patience ended is shown."""
+    slept = []
+    monkeypatch.setattr(time, "sleep", slept.append)
+    net.on(LASTFM, lambda query: {"similartracks": {"track": [{"name": f"{query['track']}{n}", "artist": {"name": "Bob"}} for n in range(5)]}})
+    library(net)
+    song = lambda query: {"tracks": {"items": [{"id": query["q"], "name": query["q"], "artists": [{"name": "Bob"}], "album": {"id": "new"}}]}}
+    net.on_each(f"{SPOTIFY}/search", *[({"error": "slow down"}, 429, {"Retry-After": "7"}), (song, 200)] * 30)
+    top = [{"id": str(n), "name": f"Top {n} ", "artists": [{"name": "Bob"}]} for n in range(25)]
+    answer = ann.post("/spotify/recommendations", json={"topTracks": top, "topArtists": []})
+    assert slept == [7] * 4 and len(answer.get_json()["tracks"]) == 4
+
+
 def test_a_playlist_that_spotify_hides_does_not_stop_the_search(ann, net):
     new_song(net)
     library(net, playlists={"p1": []})

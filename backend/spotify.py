@@ -3,7 +3,7 @@ import os
 import time
 
 from dotenv import load_dotenv
-from flask import jsonify, session
+from flask import g, jsonify, session
 
 import external
 
@@ -17,7 +17,7 @@ API = "https://api.spotify.com/v1"
 AUTH_URL = "https://accounts.spotify.com/authorize"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 SCOPE = "user-read-private user-library-read playlist-read-private playlist-read-collaborative user-follow-read user-read-playback-position user-top-read"
-PATIENCE = 30  # seconds to wait for Spotify when it asks to slow down. It may ask for hours, and nobody waits that long for a page
+PATIENCE = 30  # seconds that one page waits for Spotify when it asks to slow down, over all its requests. It may ask for hours, and nobody waits that long
 
 
 def need_token():
@@ -37,12 +37,13 @@ def call(path, **params):
     """
     url = path if path.startswith("https://") else f"{API}/{path}"
     ask = lambda: external.get(url, headers={"Authorization": f"Bearer {session['access_token']}"}, params=params or None)
-    reply, left = ask(), PATIENCE
+    reply = ask()
     if reply.status_code == 401 and refresh_token():
         reply = ask()
-    while reply.status_code == 429 and (pause := max(1, int(reply.headers.get("Retry-After", 5)))) <= left:
+    while reply.status_code == 429 and (pause := max(1, int(reply.headers.get("Retry-After", 5)))) <= (left := g.get("patience", PATIENCE)):
+        g.patience = left - pause
         time.sleep(pause)
-        reply, left = ask(), left - pause
+        reply = ask()
     return reply
 
 
@@ -65,7 +66,10 @@ def every(path, part=lambda data: data, closed=(), **params):
 
 def find_artist(name):
     """The artist with exactly this name, or the first one that Spotify offers."""
-    found = call("search", q=name, type="artist", limit=5).json().get("artists", {}).get("items", [])
+    reply = call("search", q=name, type="artist", limit=5)
+    if reply.status_code != 200:
+        raise Refused(reply.status_code)
+    found = reply.json().get("artists", {}).get("items", [])
     return next((a for a in found if a["name"].lower() == name.lower()), found[0] if found else None)
 
 

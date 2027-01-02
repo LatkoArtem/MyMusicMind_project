@@ -469,9 +469,9 @@ dialog.side:not(:modal) { position: static; width: 348px; height: auto; margin: 
 .cells i:nth-child(10) { border-radius: 0 var(--middle) var(--middle) 0; }
 .cells i.on { background: var(--first); color: var(--ink); }
 @media (hover: hover) { .cells:hover i:not(.on) { background: var(--press); } }
-/* the slider starts one cell to the left of the scale: there is the place of 0, no mark yet. 16px of it can be pressed:
+/* the slider starts one cell to the left of the scale: there is the place of 0, no mark yet. 6px of it can be pressed:
    a finger is round, and a browser gives a touch across the edge of a clipped part to what lies under it */
-.cells input { position: absolute; inset: 0 0 0 -10cqi; width: 110cqi; clip-path: inset(0 0 0 max(0px, 10cqi - 16px)); height: 100%; margin: 0; opacity: 0; cursor: pointer; appearance: none; touch-action: pan-y; }
+.cells input { position: absolute; inset: 0 0 0 -10cqi; width: 110cqi; clip-path: inset(0 0 0 max(0px, 10cqi - 6px)); height: 100%; margin: 0; opacity: 0; cursor: pointer; appearance: none; touch-action: pan-y; }
 .cells input::-webkit-slider-thumb { appearance: none; width: 10cqi; height: 48px; }
 .cells input::-moz-range-thumb { width: 10cqi; height: 48px; border: 0; }
 .cells:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 3px; }

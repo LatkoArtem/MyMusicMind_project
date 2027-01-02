@@ -80,8 +80,8 @@ function Recording({ file, name }) {
   const { t } = useTranslation();
   return (
     <div className="recording">
-      <audio controls preload="none" src={`${import.meta.env.BASE_URL}sound/${file}`} aria-label={t("song.play", { name })} />
-      <p>{t("song.real")}</p>
+      <audio controls preload="metadata" src={`${import.meta.env.BASE_URL}sound/${file}`} aria-label={t("song.play", { name })} />
+      <p>{t("song.real")} {t(`song.tempo.${file.replace(".mp3", "")}`, "")}</p>
     </div>
   );
 }
