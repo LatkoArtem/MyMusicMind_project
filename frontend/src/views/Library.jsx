@@ -1,11 +1,10 @@
-import { useContext, useState } from "react";
-import { Link, NavLink, Navigate, useParams } from "react-router-dom";
+import { useContext, useEffect, useRef, useState } from "react";
+import { NavLink, Navigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { call, useGet } from "../api";
-import { Dialog, Empty, Icon, Page, Picture, Search, Shelf, Tile, Wait } from "../ui/basics";
+import { Empty, Icon, Page, Search, Shelf, Tile, Wait } from "../ui/basics";
 import { Shared } from "../ui/context";
-import { SpotifyLink } from "../ui/SpotifyLink";
-import { cover, names } from "../logic";
+import { cover, names, search } from "../logic";
 
 // path: where the server keeps the list, to: the page of an item. Songs and episodes open in a panel
 const SECTIONS = {
@@ -23,27 +22,19 @@ export default function Library({ profile, setProfile }) {
   const { t } = useTranslation();
   const { section } = useParams();
   const { open } = useContext(Shared);
-  const [episode, setEpisode] = useState();
+  const tabs = useRef();
+  // on a phone the row of tabs is wider than the screen
+  useEffect(() => { tabs.current?.querySelector(".active")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [section]);
   if (section && !SECTIONS[section]) return <Navigate to="/library" replace />;
-  const show = (name) => (item) => (name === "liked" ? open({ track: item }) : setEpisode(item));
+  const show = (name) => (item) => open(name === "liked" ? { track: item } : { episode: item });
   return (
     <Page title={section ? t(`library.${section}`) : t("library.yours")}>
-      <nav className="tabs" aria-label={t("library.sections")}>
+      <nav className="tabs" ref={tabs} aria-label={t("library.sections")}>
         <NavLink className="chip" to="/library" end>{t("library.everything")}</NavLink>
         {Object.keys(SECTIONS).map((name) => <NavLink key={name} className="chip" to={`/library/${name}`}>{t(`library.${name}`)}</NavLink>)}
       </nav>
       {section ? <Part key={section} name={section} show={show(section)} profile={profile} setProfile={setProfile} />
         : Object.keys(SECTIONS).map((name) => <Row key={name} name={name} show={show(name)} />)}
-      {episode && (
-        <Dialog title={episode.name} className="side" onClose={() => setEpisode()}>
-          <div className="song">
-            <Picture src={cover(episode)} size="wide" />
-            <p className="by">{episode.show?.name}</p>
-            <p>{episode.description}</p>
-            <p className="actions">{episode.show && <Link className="button" to={`/podcasts/${episode.show.id}`}>{t("podcast.episodes")}</Link>}<SpotifyLink item={episode} /></p>
-          </div>
-        </Dialog>
-      )}
     </Page>
   );
 }
@@ -67,14 +58,13 @@ function Part({ name, show, profile, setProfile }) {
   const known = SECTIONS[name];
   const list = useGet(known.path);
   const [words, setWords] = useState("");
-  const view = profile.viewMode;
+  const view = profile?.viewMode || "grid";
   const changeView = (viewMode) => {
     setProfile({ ...profile, viewMode });
     call("/profile/settings", "POST", { viewMode }).catch(() => {}); // the page has already changed
   };
   const items = itemsOf(name, list);
-  const found = items.map((item) => ({ item, under: known.under(item, t, i18n.language) || "" }))
-    .filter(({ item, under }) => `${item.name} ${under}`.toLowerCase().includes(words.trim().toLowerCase()));
+  const found = search(items.map((item) => ({ item, under: known.under(item, t, i18n.language) || "" })), words, ({ item, under }) => `${item.name} ${under}`);
   return (
     <>
       <div className="tools">

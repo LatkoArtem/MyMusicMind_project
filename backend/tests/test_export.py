@@ -21,6 +21,9 @@ def test_exported_answers_are_the_answers_of_the_server(client, net, monkeypatch
     for one in answers["recommendations"].values():
         assert all(f"/artists/{artist['id']}" in saved for artist in one["artists"])
         assert all(f"/api/track/{track['id']}" in saved for track in one["tracks"])
+        assert all(f"/track_sound/{track['id']}" in saved for track in one["tracks"])
+    latest = [release for path, release in saved.items() if path.startswith("/artist_latest_release/")]
+    assert latest and all(f"/albums/{release['id']}" in saved for release in latest)
     similar = [artist for path, found in saved.items() if path.startswith("/similar_artists/") for artist in found]
     assert similar and all(f"/artists/{artist['id']}" in saved for artist in similar)
 

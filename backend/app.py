@@ -13,6 +13,7 @@ from sqlalchemy import inspect, text
 load_dotenv()
 
 import demo
+import spotify
 from models import db
 from routes import account, analysis, artists, library, lyrics, ratings, trends
 
@@ -64,6 +65,11 @@ with app.app_context():
 def service_is_silent(error):
     app.logger.error("Outside service failed: %s", type(error).__name__)
     return jsonify({"error": "An outside service did not answer. Try again later."}), 502
+
+
+@app.errorhandler(spotify.Refused)
+def spotify_refused(error):
+    return jsonify({"error": f"Spotify answered {error}"}), error.args[0]
 
 
 @app.before_request

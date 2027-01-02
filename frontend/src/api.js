@@ -1,8 +1,11 @@
 import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 
+/** The published demo is built in a mode of its own. */
+export const DEMO = import.meta.env.MODE === "demo";
+
 /** A request to the server. The published demo has no server: demoServer.js answers from a file made by backend/export_demo.py. */
 export async function call(path, method = "GET", body) {
-  if (import.meta.env.MODE === "demo") return (await import("./demoServer")).answer(path, method, body);
+  if (DEMO) return (await import("./demoServer")).answer(path, method, body);
   const reply = await fetch(path, {
     method,
     credentials: "include",

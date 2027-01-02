@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 import demo
 import spotify
 from calculate_consistency_score import calculate_consistency_score, calculate_mean_feature_vector
-from cluster_tracks import analyze_tracks
+from cluster_tracks import analyze_tracks, classify_track_multi
 from features_extractor import extract_features_from_full_track
 from models import AlbumTrackFeature, AnalyzedAlbum, AnalyzedPlaylist, PlaylistTrackFeature, TrackSound, db
 from routes.library import playlist_entry
@@ -97,6 +97,20 @@ def analyze(key, item_id, tracks):
     except IntegrityError:  # a parallel request has just saved the same item
         db.session.rollback()
     return result
+
+
+@bp.route("/track_sound/<track_id>")
+def track_sound(track_id):
+    """The nine measures and the tags of one track, for the pages where it stands without its album."""
+    if demo.ENABLED:
+        vector = demo.features(track_id)
+    else:
+        known = db.session.get(TrackSound, track_id)
+        vector = known and json.loads(known.features)
+    if vector is None:
+        return jsonify({"error": "This track has not been measured yet"}), 404
+    measures = [float(value) for value in vector[:9]]
+    return jsonify({"features": measures, "tags": classify_track_multi(measures)})
 
 
 def all_tracks(path):

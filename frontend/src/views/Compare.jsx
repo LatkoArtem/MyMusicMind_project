@@ -9,7 +9,7 @@ import Radar from "../ui/Radar";
 import { AboutScore, Alike, Explain, Listening, isAddress, useSound } from "../ui/report";
 import TrackMap from "../ui/TrackMap";
 import { useWords } from "../ui/words";
-import { MEASURES, cover, differences, levels, names, valueText } from "../logic";
+import { MEASURES, cover, differences, levels, names } from "../logic";
 import { Names } from "./Sound";
 
 /** Two albums or playlists on one chart. The address keeps both: ?a=albums/<id>&b=playlists/<id>. */
@@ -35,8 +35,8 @@ export default function Compare() {
   const pick = (address) => {
     setPicking();
     // the same album on both sides says nothing, so the sides change places
-    if (picking === "a") setQuery({ a: address, b: address === b ? a : b });
-    else setQuery({ a: address === a ? b : a, b: address });
+    const next = picking === "a" ? { a: address, b: address === b ? a : b } : { a: address === a ? b : a, b: address };
+    setQuery(next, { replace: true }); // in place of the entry of the window: Back leads to the former pair
   };
   return (
     <div className="page">
@@ -91,7 +91,7 @@ function Result({ first, second }) {
             <h2 className="big">{versus(one, two)}</h2>
             <div className="both">
               {both.map((sound, n) => <Alike key={n} report={sound.report.data} look={`sound-${n}`} name={sound.item.name} />)}
-              <AboutScore />
+              <AboutScore of={both.map((sound) => [sound.item.name, sound.report.data])} />
             </div>
           </div>
         )}
@@ -106,13 +106,13 @@ function Result({ first, second }) {
           <section>
             <div className="heading"><h2>{t("groups.both")}</h2></div>
             <div className="groups">
-              <TrackMap chosen={opened?.track.id} onChoose={(track) => show(both.find((sound) => sound.report.data.track_features.includes(track)))(track.track_id)}
+              <TrackMap chosen={opened?.track?.id} onChoose={(track) => show(both.find((sound) => sound.report.data.track_features.includes(track)))(track.track_id)}
                 points={both.flatMap((sound, n) => sound.report.data.track_features.map((track) => ({ track, look: `sound-${n}`, text: n + 1 })))} />
               <div>
                 {both.map((sound, n) => (
                   <div key={n} className={`group sound-${n}`}>
                     <h3><i>{n + 1}</i>{sound.item.name}<small>{t("tracksCount", { count: sound.report.data.track_features.length })}</small></h3>
-                    <Names tracks={sound.report.data.track_features} chosen={opened?.track.id} show={show(sound)} />
+                    <Names tracks={sound.report.data.track_features} chosen={opened?.track?.id} show={show(sound)} />
                   </div>
                 ))}
               </div>
@@ -127,6 +127,7 @@ function Result({ first, second }) {
 /** Each measure as two bars that go apart from the middle. */
 function Pairs({ one, two, active, setActive }) {
   const { t } = useTranslation();
+  const { value } = useWords();
   const [a, b] = [levels(one.values), levels(two.values)];
   const order = [...new Set([...differences(one.values, two.values).map(({ key }) => key), ...MEASURES.map(({ key }) => key)])];
   return (
@@ -136,11 +137,11 @@ function Pairs({ one, two, active, setActive }) {
         return (
           <li key={key}>
             <button className={active === key ? "active" : ""} aria-expanded={active === key} onClick={() => setActive(key)} onPointerEnter={() => setActive(key)} onFocus={() => setActive(key)}>
-              <b>{valueText(key, one.values[i])}</b>
+              <b>{value(key, one.values[i])}</b>
               <span className="line sound-0"><i style={{ width: `${a[i] * 100}%` }} /></span>
               <span className="what">{t(`measure.${key}.name`)}</span>
               <span className="line sound-1"><i style={{ width: `${b[i] * 100}%` }} /></span>
-              <b>{valueText(key, two.values[i])}</b>
+              <b>{value(key, two.values[i])}</b>
             </button>
           </li>
         );

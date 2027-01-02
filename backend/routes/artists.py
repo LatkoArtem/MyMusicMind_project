@@ -76,14 +76,6 @@ def release_date(album):
     return datetime.min
 
 
-def every(path, **params):
-    items = []
-    while path:
-        data = spotify.call(path, **params).json()
-        items, path, params = items + data.get("items", []), data.get("next"), {}
-    return items
-
-
 @bp.route("/artist_latest_release/<path:artist_name>")
 def artist_latest_release(artist_name):
     artist = spotify.find_artist(artist_name)
@@ -93,7 +85,7 @@ def artist_latest_release(artist_name):
     if not albums:
         return jsonify({"error": "No releases found"}), 404
     latest = max(albums, key=release_date)
-    return jsonify({"name": latest["name"], "release_date": latest["release_date"], "release_type": latest["album_type"],
+    return jsonify({"id": latest["id"], "name": latest["name"], "release_date": latest["release_date"], "release_type": latest["album_type"],
                     "spotify_url": link(latest), "image": spotify.picture(latest)})
 
 
@@ -108,7 +100,7 @@ def genre_evolution(artist_name):
     artist = spotify.find_artist(artist_name)
     if not artist:
         return jsonify({"error": "Artist not found"}), 404
-    albums = every(f"artists/{artist['id']}/albums", include_groups="album,single", limit=10, market="US")
+    albums = spotify.every(f"artists/{artist['id']}/albums", include_groups="album,single", limit=10, market="US")
     if not albums:
         return jsonify({"error": "No albums found"}), 404
 
@@ -117,7 +109,7 @@ def genre_evolution(artist_name):
         year = release_date(album).year
         if year == datetime.min.year:
             continue
-        for track in every(f"albums/{album['id']}/tracks", limit=50, market="US"):
+        for track in spotify.every(f"albums/{album['id']}/tracks", limit=50, market="US"):
             title = track["name"].strip().lower()
             if title in songs[year]:  # the same song on a single and on an album counts once a year
                 continue

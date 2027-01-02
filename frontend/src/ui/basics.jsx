@@ -7,6 +7,7 @@ const PATHS = {
   sound: "M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4",
   compare: "M15.5 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM20.5 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0z",
   library: "M4 5v14M9 5v14M14 5.5l5 13",
+  new: "M12 3.5l1.9 5.1a2.4 2.4 0 0 0 1.5 1.5l5.1 1.9-5.1 1.9a2.4 2.4 0 0 0-1.5 1.5L12 20.5l-1.9-5.1a2.4 2.4 0 0 0-1.5-1.5L3.5 12l5.1-1.9a2.4 2.4 0 0 0 1.5-1.5z",
   trends: "M4 17l5-6 4 3 7-8M15 6h5v5",
   ratings: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z",
   question: "M9 9a3 3 0 1 1 4.2 2.7c-.8.4-1.2 1-1.2 1.8M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
@@ -59,16 +60,19 @@ export function Wait({ of: { error, retry }, lines = 4 }) {
       </div>
     );
   }
+  if (error.status === 404) return <Empty icon="search" to="/library" link={t("library.title")}>{t("missing")}</Empty>;
   return (
     <div className="problem" role="alert">
-      <p>{t("failed")} {error.message}</p>
+      <p>{t("failed")}</p>
       {error.status === 401 ? <a className="button" href="/login">{t("nav.login")}</a> : <button onClick={retry}>{t("retry")}</button>}
     </div>
   );
 }
 
 /** A part without data: what it is for and what to do. */
-export const Empty = ({ icon = "library", children }) => <div className="empty"><Icon name={icon} /><p>{children}</p></div>;
+export const Empty = ({ icon = "library", to, link, children }) => (
+  <div className="empty"><Icon name={icon} /><p>{children}</p>{to && <Link className="button" to={to}>{link}</Link>}</div>
+);
 
 export const Search = ({ value, onChange, label, autoFocus }) => (
   <label className="search">
@@ -104,10 +108,25 @@ export function Tile({ src, artist, name, under, to, onOpen }) {
   return <li>{to ? <Link to={to}>{inside}</Link> : <button onClick={onOpen}>{inside}</button>}</li>;
 }
 
-/** A window over the page. Without modal it is a panel beside the page, and the page stays in use. */
+/** A window over the page. Without modal it is a panel beside the page, and the page stays in use.
+ *  The Back button closes a window: it has its own entry in the history. A link inside takes the place of that entry (replace). */
 export function Dialog({ title, onClose, className = "", modal = true, children }) {
   const { t } = useTranslation();
-  const box = useRef();
+  const box = useRef(), shown = useRef(), leave = useRef();
+  leave.current = onClose;
+  useEffect(() => {
+    if (!modal) return undefined;
+    shown.current = true;
+    if (!window.history.state?.dialog) window.history.pushState({ ...window.history.state, dialog: true }, "");
+    const back = () => leave.current();
+    window.addEventListener("popstate", back);
+    return () => {
+      shown.current = false;
+      window.removeEventListener("popstate", back);
+      // a moment later: in development React closes and opens every window once more
+      setTimeout(() => { if (!shown.current && window.history.state?.dialog) window.history.back(); });
+    };
+  }, [modal]);
   useLayoutEffect(() => {
     const dialog = box.current;
     if (modal) dialog.showModal();

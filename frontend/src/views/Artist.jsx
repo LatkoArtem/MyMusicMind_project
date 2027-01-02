@@ -1,14 +1,16 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useGet } from "../api";
 import { Page, Picture, Shelf, Tile, Wait } from "../ui/basics";
 import Hero from "../ui/Hero";
 import SongRows from "../ui/SongRows";
 import { SpotifyLink } from "../ui/SpotifyLink";
+import { useWords } from "../ui/words";
 import { cover } from "../logic";
 
 export default function Artist() {
   const { t, i18n } = useTranslation();
+  const { day } = useWords();
   const { id } = useParams();
   const artist = useGet(`/artists/${id}`);
   const name = artist.data && encodeURIComponent(artist.data.name);
@@ -39,8 +41,13 @@ export default function Artist() {
           <section>
             <h2>{t("artist.latest")}</h2>
             {part(latest, "artist.noLatest", (release) => (
-              <div className="release"><Picture src={release.image} size="big" />
-                <span><small>{t([`artist.kind.${release.release_type}`, release.release_type])}, <span className="date">{release.release_date}</span></small><b>{release.name}</b><SpotifyLink item={release} /></span></div>
+              <div className="release">
+                <Link to={`/albums/${release.id}`}>
+                  <Picture src={release.image} size="big" />
+                  <span><small>{t([`artist.kind.${release.release_type}`, release.release_type])}, <span className="date">{day(release.release_date)}</span></small><b>{release.name}</b><small>{t("artist.open")}</small></span>
+                </Link>
+                <SpotifyLink item={release} />
+              </div>
             ))}
           </section>
           <section>

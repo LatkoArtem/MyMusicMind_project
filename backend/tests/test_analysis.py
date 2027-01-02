@@ -55,6 +55,12 @@ def test_second_analysis_comes_from_the_database(ann, album, audio):
     assert ann.get("/analyze_album/a1").get_json() == first | {"cached": True}
 
 
+def test_a_track_without_its_album_still_has_its_sound(ann, album):
+    assert ann.get("/track_sound/id-calm 1").status_code == 404  # nobody has opened the album yet
+    ann.get("/analyze_album/a1")
+    assert ann.get("/track_sound/id-calm 1").get_json() == {"features": CALM[:9], "tags": classify_track_multi(CALM[:9])}
+
+
 def playlist_of(net, *names, status=200):
     net.on(f"{SPOTIFY}/playlists/p1/items", {"items": [{"item": track(n)} for n in names], "next": None}, status)
 

@@ -2,7 +2,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const server = "http://127.0.0.1:5000";
-const data = "^/(profile|liked-songs|playlists|albums|artists|podcasts|my-episodes|analyze_|artist_|similar_artists|genre_evolution|get_lyrics|lyrics_topics|spotify/|api/)";
+const data = "^/(profile|liked-songs|playlists|albums|artists|podcasts|my-episodes|analyze_|artist_|similar_artists|genre_evolution|get_lyrics|lyrics_topics|track_sound|spotify/|api/)";
 
 /** The font, and in the demo its data and the script that reads them, start to load before the main script is read. */
 const early = (demo) => ({

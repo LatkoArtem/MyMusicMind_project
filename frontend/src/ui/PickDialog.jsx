@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { cover, names } from "../logic";
+import { cover, names, search } from "../logic";
 import { Dialog, Empty, Picture, Search } from "./basics";
 import { Shared } from "./context";
 
@@ -9,8 +9,10 @@ export default function PickDialog({ title, without, onPick, onClose }) {
   const { t } = useTranslation();
   const { lists } = useContext(Shared);
   const [words, setWords] = useState("");
-  const fits = (item) => `${item.name} ${names(item.artists)}`.toLowerCase().includes(words.trim().toLowerCase());
-  const found = ["albums", "playlists"].map((type) => [type, (lists[type].data?.items || []).filter((item) => fits(item) && `${type}/${item.id}` !== without)]);
+  const all = ["albums", "playlists"].flatMap((type) => (lists[type].data?.items || []).map((item) => ({ type, item })))
+    .filter(({ type, item }) => `${type}/${item.id}` !== without);
+  const fits = search(all, words, ({ item }) => `${item.name} ${names(item.artists)}`);
+  const found = ["albums", "playlists"].map((type) => [type, fits.filter((one) => one.type === type).map(({ item }) => item)]);
   return (
     <Dialog title={title} onClose={onClose} className="chooser">
       <Search value={words} onChange={setWords} label={t("search")} />

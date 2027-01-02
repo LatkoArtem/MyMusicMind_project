@@ -102,6 +102,12 @@ def lost_record(_):
             + shape("M200 200L290 20h110v130z", "#c98a2b") + "".join(circle(x, y, 5, "#f0e2c4") for x, y in ((284, 96), (322, 82), (318, 128), (356, 108))))
 
 
+def waves(_):
+    bands = ((88, 1, 52, "#ffd166"), (200, 3, 44, "#ef6f6c"), (312, 9, 34, "#7fd8be"))  # height, waves, swing
+    return box(0, 0, 400, 400, "#14213d") + "".join(
+        line("M" + "L".join(f"{x} {y + swing * math.sin(x / 400 * count * 2 * math.pi):.0f}" for x in range(24, 377, 4)), color, 13) for y, count, swing, color in bands)
+
+
 PALETTES = [("#264a8a", "#f4c95d", "#e4572e", "#f7f0e0"), ("#8a2f4f", "#f6ae6b", "#ffe3c2", "#43192f"), ("#0f5b66", "#f4e3b2", "#e76f51", "#0a3540"),
             ("#5b3fa0", "#ffb4a2", "#ffe5d9", "#2c1c5c"), ("#b5482f", "#f3d9b1", "#2f3e63", "#6f2415")]
 
@@ -132,7 +138,7 @@ def figure(x, scale, coat, hair, skin, style):
 
 PEOPLE = {  # name: colours, then the hair of everyone in the picture
     "Nila Varrow": (0, 1), "Harbour Static": (1, 0, 2), "Osmo Quarter": (2, 0), "Low Orbit Choir": (4, 1, 0, 2, 1), "Tin Comet Parade": (3, 0, 1, 0),
-    "Mirela Voss": (4, 2), "Saltglass": (2, 2, 0, 1), "Kettle Moon Union": (1, 1, 2, 0), "Juniper Radio": (3, 2)}
+    "Mirela Voss": (4, 2), "Saltglass": (2, 2, 0, 1), "Kettle Moon Union": (1, 1, 2, 0), "Juniper Radio": (3, 2), "Three Functions": (0, 2, 0, 1)}
 
 
 def portrait(name):
@@ -151,7 +157,7 @@ def portrait(name):
 
 RECORDS = {"Paper Weather": paper_boat, "Night Bus Frequencies": night_bus, "Concrete Orchard": orchard, "Slow Satellites": satellites, "Carnival of Small Engines": engines,
            "Trains I Missed": trains, "Shoreline Credit": shoreline, "Boil Over": bubbles, "Soft Reception": reception,
-           "Reverb for Beginners": ripples, "Songs That Never Were": lost_record}
+           "Made of Numbers": waves, "Reverb for Beginners": ripples, "Songs That Never Were": lost_record}
 
 
 def drawing(name, person=False, records=()):

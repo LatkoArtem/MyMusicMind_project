@@ -53,6 +53,17 @@ def test_topics_of_a_track_whose_lyrics_were_opened(ann, net):
     assert ann.get("/lyrics_topics/t1").get_json() == {"topics": ["rain", "city", "memory"], "cached": True}
 
 
+def test_topics_are_kept_for_each_language(ann, net):
+    net.on("https://api.lyrics.ovh/v1/Ann/Rain", {"lyrics": "la la"})
+    ann.get("/get_lyrics?song=Rain&artist=Ann&track_id=t1")
+    for language, topics, name in (("en", "rain, city, memory", "English"), ("uk", "дощ, місто, пам'ять", "Ukrainian")):
+        groq_says(net, topics)
+        assert ann.post("/analyze_lyrics", json={"lyrics": "la la", "language": language}).get_json()["topics"] == topics.split(", ")
+        assert f"words in {name}," in net.calls[-1][2]["json"]["messages"][0]["content"]
+    assert ann.get("/lyrics_topics/t1").get_json()["topics"][0] == "rain"
+    assert ann.get("/lyrics_topics/t1?language=uk").get_json()["topics"][0] == "дощ"
+
+
 def test_ten_new_texts_a_day(ann, user, net):
     groq_says(net, "a, b, c")
     for i in range(10):

@@ -4,10 +4,12 @@ import { useGet } from "../api";
 import { Page, Wait } from "../ui/basics";
 import Hero from "../ui/Hero";
 import { SpotifyLink } from "../ui/SpotifyLink";
+import { useWords } from "../ui/words";
 import { cover } from "../logic";
 
 export default function Podcast() {
   const { t } = useTranslation();
+  const { day } = useWords();
   const { id } = useParams();
   const show = useGet(`/podcasts/${id}`);
   const episodes = useGet(`/podcasts/${id}/episodes`);
@@ -20,7 +22,7 @@ export default function Podcast() {
       <section>
         <h2>{t("podcast.episodes")}</h2>
         {!episodes.data ? <Wait of={episodes} /> : episodes.data.items.filter(Boolean).map((one) => (
-          <details key={one.id} className="question"><summary><span>{one.name}</span><small className="date">{one.release_date}</small></summary><p>{one.description}</p><SpotifyLink item={one} /></details>
+          <details key={one.id} className="question"><summary><span>{one.name}</span><small className="date">{day(one.release_date)}</small></summary><p>{one.description}</p><SpotifyLink item={one} /></details>
         ))}
       </section>
     </div>

@@ -2,6 +2,7 @@
 as WAV and not as MP3, so that the tests do not need ffmpeg."""
 import io
 import os
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -9,7 +10,8 @@ import soundfile
 import yt_dlp
 from pydub import AudioSegment
 
-from features_extractor import extract_features_from_full_track, extract_low_level_features
+import demo
+from features_extractor import extract_features_from_full_track, extract_low_level_features, split_audio_to_chunks
 from yt_download_audio import download_audio
 
 RECCOBEATS = "https://api.reccobeats.com/v1/analysis/audio-features"
@@ -27,10 +29,14 @@ def reply(first):
 
 
 @pytest.fixture
-def song(tmp_path, monkeypatch):
-    """A mono song of 100 seconds. The middle 90 seconds are three tones: A, C and E."""
+def wav(monkeypatch):
     export = AudioSegment.export
     monkeypatch.setattr(AudioSegment, "export", lambda part, path, format: export(part, path, format="wav"))
+
+
+@pytest.fixture
+def song(tmp_path, wav):
+    """A mono song of 100 seconds. The middle 90 seconds are three tones: A, C and E."""
     path = tmp_path / "song.wav"
     soundfile.write(path, np.concatenate([tone(100, 5), tone(440, 30), tone(261.63, 30), tone(329.63, 30), tone(100, 5)]), RATE)
     return path
@@ -74,6 +80,17 @@ def test_librosa_reads_a_real_sound(tmp_path):
     mfcc, chroma, contrast = numbers[:13], numbers[13:25], numbers[25:]
     assert (len(mfcc), len(chroma), len(contrast)) == (13, 12, 7)
     assert chroma.argmax() == 9  # 440 Hz is the note A, the tenth of the twelve that start from C
+
+
+@pytest.mark.parametrize("name", demo.RECORDED)
+def test_numbers_of_the_demo_belong_to_its_recordings(tmp_path, wav, name):
+    """librosa counts its 32 numbers anew from the published file. They were saved from MP3 parts, so they differ a little."""
+    sound, rate = soundfile.read(Path(__file__).parents[2] / "frontend" / "public" / "sound" / demo.RECORDED[name]["file"])
+    soundfile.write(tmp_path / "song.wav", sound, rate)
+    numbers = np.mean([extract_low_level_features(part) for part in split_audio_to_chunks(str(tmp_path / "song.wav"))], axis=0)
+    saved = demo.RECORDED[name]["numbers"]
+    assert len(saved) == 41 and round(len(sound) / rate) == 60
+    assert np.abs(numbers[1:] - saved[10:]).max() < 3 and abs(numbers[0] - saved[9]) < 15
 
 
 class YouTube(yt_dlp.YoutubeDL):

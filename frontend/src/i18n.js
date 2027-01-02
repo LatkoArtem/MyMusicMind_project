@@ -11,11 +11,12 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false }, // React escapes by itself
 });
 
-/** Ukrainian texts load only for those who read them. */
+let wanted = "en";
+/** Ukrainian texts load only for those who read them. If another language is chosen meanwhile, the last choice wins. */
 export async function speak(language) {
-  if (language === i18n.language) return;
+  wanted = language;
   if (language === "uk" && !i18n.hasResourceBundle("uk", "translation")) {
     i18n.addResourceBundle("uk", "translation", (await import("./locales/uk/translation.json")).default);
   }
-  await i18n.changeLanguage(language);
+  if (wanted === language && language !== i18n.language) await i18n.changeLanguage(language);
 }

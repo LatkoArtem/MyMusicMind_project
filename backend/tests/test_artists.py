@@ -60,7 +60,7 @@ def test_latest_release_compares_dates_of_any_precision(ann, net):
     search(net, artist("Rain"))
     net.on(f"{SPOTIFY}/artists/id-Rain/albums", {"items": [album("old", "2019"), album("new", "2024-05"), album("mid", "2023-12-31")]})
     assert ann.get("/artist_latest_release/Rain").get_json() == {
-        "name": "new", "release_date": "2024-05", "release_type": "album", "spotify_url": "spotify/new", "image": None}
+        "id": "id-new", "name": "new", "release_date": "2024-05", "release_type": "album", "spotify_url": "spotify/new", "image": None}
 
 
 def test_genre_evolution_counts_each_song_once_a_year(ann, net):
@@ -74,6 +74,15 @@ def test_genre_evolution_counts_each_song_once_a_year(ann, net):
         "2020": {"totalTracks": 1, "genres": {"Rock": 1}},
         "2021": {"totalTracks": 3, "genres": {"Pop": 2, "Folk": 1}},
     }
+
+
+def test_years_are_not_counted_from_a_part_of_the_albums(ann, net):
+    search(net, artist("Rain"))
+    net.on(f"{SPOTIFY}/artists/id-Rain/albums", {"items": [album("a", "2020"), album("b", "2021")]})
+    net.on(f"{SPOTIFY}/albums/id-a/tracks", {"items": [{"name": "One"}]})
+    net.on(f"{SPOTIFY}/albums/id-b/tracks", {"error": "no"}, 503)
+    net.on(LASTFM, {})
+    assert ann.get("/genre_evolution/Rain").status_code == 503
 
 
 def test_name_with_a_slash(ann, net):

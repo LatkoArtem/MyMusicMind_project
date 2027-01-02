@@ -70,11 +70,13 @@ def test_podcasts(visitor):
 
 
 def test_lyrics_and_topics(visitor):
-    for song, (verse, topics) in demo.VERSES.items():
+    for song, (verse, *topics) in demo.VERSES.items():
         artist = demo.ALBUMS[demo.ALBUM_OF[song]][0]
         answer = visitor.get("/get_lyrics", query_string={"song": song, "artist": artist}).get_json()
         assert answer["lyrics"] == verse
-    assert visitor.post("/analyze_lyrics", json={"lyrics": verse}).get_json()["topics"] == topics.split(", ")
+        assert [len(words.split(", ")) for words in topics] == [3, 3]
+    for language, words in zip(("en", "uk"), topics):
+        assert visitor.post("/analyze_lyrics", json={"lyrics": verse, "language": language}).get_json()["topics"] == words.split(", ")
     assert visitor.get("/get_lyrics?song=Tunnel&artist=Harbour Static").status_code == 404
 
 
@@ -84,6 +86,8 @@ def test_ratings_and_search(visitor):
     assert found["name"] == "Neon Umbrella"
     assert get(visitor, f"/api/track/{found['id']}") == found
     assert get(visitor, "/api/search?type=album&query=slow")["albums"][0]["name"] == "Slow Satellites"
+    assert get(visitor, "/api/search?query=aunt veras  orchard")["tracks"] == []
+    assert get(visitor, "/api/search?query=Osmo aunt veras")["tracks"][0]["name"] == "Aunt Vera's Piano"  # any order, no apostrophe
 
 
 def test_tops_and_recommendations(visitor):
@@ -92,14 +96,28 @@ def test_tops_and_recommendations(visitor):
     artists = get(visitor, "/spotify/top-artists")["items"]
     answer = visitor.post("/spotify/recommendations", json={"topTracks": tops["short_term"], "topArtists": artists}).get_json()
     assert answer["tracks"] and answer["artists"]
-    assert not {t["id"] for t in answer["tracks"]} & {t["id"] for t in tops["short_term"]}
+    library = {demo.ref(s) for s in demo.LIKED} | {demo.ref(s) for *_, saved, songs in demo.ALBUMS.values() if saved for s, _ in songs} | {demo.ref(s) for _, songs in demo.PLAYLISTS.values() for s in songs}
+    assert len(answer["tracks"]) >= 6 and not {t["id"] for t in answer["tracks"]} & library
+    assert all(track["because"] in demo.TOP_TRACKS for track in answer["tracks"])
     assert not {a["id"] for a in answer["artists"]} & {a["id"] for a in artists}
+    for track in answer["tracks"]:  # "like Kitchen Light" stands next to the chart, so both songs have to sound alike: danceability, energy and mood
+        own, like = demo.features(track["id"]), demo.features(demo.ref(track["because"]))
+        assert max(abs(own - like)[[1, 2, 8]]) < 0.2, (track["name"], track["because"])
 
 
-def test_even_the_least_similar_songs_get_75_percent():
+def test_even_the_least_similar_songs_get_69_percent():
     """The README warns about this narrow scale."""
     songs = [demo.features(demo.ref(song)) for song in demo.MOOD_OF]
-    assert round(100 * min(calculate_consistency_score(pair) for pair in combinations(songs, 2))) == 75
+    assert round(100 * min(calculate_consistency_score(pair) for pair in combinations(songs, 2))) == 69
+
+
+def test_an_album_with_real_sound(visitor):
+    album = next(a for a in get(visitor, "/albums")["items"] if a["name"] == "Made of Numbers")
+    tracks = get(visitor, f"/albums/{album['id']}/tracks")["items"]
+    assert [track["recording"] for track in tracks] == ["plucked-strings.mp3", "four-on-the-floor.mp3", "slow-pads.mp3"]
+    analysed = get(visitor, f"/analyze_album/{album['id']}")["track_features"]
+    assert [track["features"][:9] for track in analysed] == [demo.RECORDED[track["name"]]["numbers"][:9] for track in tracks]
+    assert "recording" not in demo.track("Kitchen Light")
 
 
 def test_every_name_has_its_own_picture():

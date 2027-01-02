@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { call, useGet } from "../api";
 import { Choice, Empty, Page, Picture, Search, Wait } from "../ui/basics";
+import { Shared } from "../ui/context";
 import Hero from "../ui/Hero";
-import { totalScore } from "../logic";
+import { cover, names, totalScore } from "../logic";
 
 export default function Rate() {
   const { kind, id } = useParams();
@@ -23,17 +24,35 @@ function Find({ kind }) {
   }, [words]);
   const found = useGet(query && `/api/search?${new URLSearchParams({ type: kind, query })}`);
   const items = found.data?.[`${kind}s`];
+  const rows = (list) => (
+    <ul className="rows">
+      {list.map((item) => <li key={item.id}><Link to={`/rate/${kind}/${item.id}`}><Picture src={item.coverUrl} /><span><b>{item.name}</b><small>{item.artist}</small></span></Link></li>)}
+    </ul>
+  );
   return (
     <Page className="narrow" title={t("rate.title")} lead={t("rate.start")}>
       <Choice label={t("rate.kind")} value={kind} onChange={(name) => navigate(`/rate/${name}`, { replace: true })} options={["track", "album"].map((name) => [name, t(`rate.${name}`)])} />
       <Search value={words} onChange={setWords} label={t("rate.find")} autoFocus />
       {query && (!items ? <Wait of={found} /> : !items.length ? <Empty icon="search">{t("nothing")}</Empty> : (
-        <ul className="rows">
-          {items.map((item) => <li key={item.id}><Link to={`/rate/${kind}/${item.id}`}><Picture src={item.coverUrl} /><span><b>{item.name}</b><small>{item.artist}</small></span></Link></li>)}
-        </ul>
+        rows(items)
       ))}
+      {!query && <Unrated kind={kind} rows={rows} />}
     </Page>
   );
+}
+
+/** Before anything is typed: what the listener knows well and has not rated yet. */
+function Unrated({ kind, rows }) {
+  const { t } = useTranslation();
+  const { lists } = useContext(Shared);
+  const ratings = useGet("/api/ratings");
+  const top = useGet(kind === "track" && "/spotify/top-tracks?time_range=short_term&limit=50");
+  const own = kind === "track" ? top : lists.albums;
+  if (ratings.error || own.error) return null; // the search works without these rows
+  if (!ratings.data || !own.data) return <Wait of={{}} lines={6} />;
+  const rated = new Set(ratings.data.map((one) => one.spotify_id));
+  const left = own.data.items.filter((item) => !rated.has(item.id)).slice(0, 8);
+  return left.length > 0 && <section><h2>{t("rate.unrated")}</h2>{rows(left.map((item) => ({ ...item, artist: names(item.artists), coverUrl: cover(item) })))}</section>;
 }
 
 function Marks({ kind, id }) {
@@ -46,7 +65,8 @@ function Marks({ kind, id }) {
   const [state, setState] = useState({}); // busy, problem
   if (!item.data || !ratings.data) return <Page title={t("rate.title")}><Wait of={item.error ? item : ratings} /></Page>;
 
-  const marks = changed || before?.scores || [5, 5, 5, 5, 5];
+  const marks = changed || before?.scores || [0, 0, 0, 0, 0]; // 0: no mark yet
+  const left = marks.filter((mark) => !mark).length;
   const total = totalScore(marks);
   const save = async (e) => {
     e.preventDefault();
@@ -71,17 +91,17 @@ function Marks({ kind, id }) {
           {t("marks.names", { returnObjects: true }).map((name, i) => (
             <label key={name} className={i === 4 ? "mark last" : "mark"}>
               <span>{name}{i === 4 && <small>{t("marks.multiplies")}</small>}</span>
-              <b>{marks[i]}</b>
+              <b>{marks[i] || "–"}</b>
               <span className="cells">
                 {Array.from({ length: 10 }, (_, n) => <i key={n} className={n < marks[i] ? "on" : ""}>{n + 1}</i>)}
-                <input type="range" min="1" max="10" value={marks[i]} onChange={(e) => setChanged(marks.map((mark, n) => (n === i ? Number(e.target.value) : mark)))} />
+                <input type="range" min="0" max="10" value={marks[i]} aria-valuetext={marks[i] ? undefined : t("rate.unset")} onChange={(e) => setChanged(marks.map((mark, n) => (n === i ? Math.max(1, e.target.value) : mark)))} />
               </span>
             </label>
           ))}
         </div>
         <div className="sum">
-          <output aria-live="polite"><small>{t("rate.score")}</small><b>{total}</b><small>{t("rate.of")}</small></output>
-          <button className="main" disabled={state.busy}>{t(before ? "rate.update" : "rate.save")}</button>
+          <output aria-live="polite"><small>{t("rate.score")}</small><b>{left ? "–" : total}</b><small>{left ? t("rate.left", { count: left }) : t("rate.of")}</small></output>
+          <button className="main" disabled={state.busy || left > 0}>{t(before ? "rate.update" : "rate.save")}</button>
           <Link className="button" to="/ratings">{t("rate.back")}</Link>
           {state.problem && <p className="problem" role="alert">{t("rate.failed")}</p>}
         </div>

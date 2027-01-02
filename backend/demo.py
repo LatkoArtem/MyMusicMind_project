@@ -2,9 +2,13 @@
 
 It starts by itself when there are no Spotify keys, or with DEMO_MODE=1. Artists, songs, verses, topics and audio
 numbers are made up. The routes, grouping, tags, scores and ratings are the same code as with real keys.
+One album has real recordings with measured numbers: see demo_sound.py.
 """
+import json
 import os
+import re
 import zlib
+from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import numpy as np
@@ -25,6 +29,7 @@ MOODS = {
     "rap": [.16, .78, .64, .01, .19, -6.8, .33, 92, .48],
     "rock": [.03, .45, .92, .04, .32, -4.1, .08, 162, .55],
 }
+RECORDED = json.loads((Path(__file__).parent / "demo_sound.json").read_text())  # song: its file and its 41 measured numbers
 SPREAD = [.05, .05, .05, .04, .04, 1.0, .02, 5, .06]
 
 ARTISTS = {  # name: followers, popularity, genres, followed, similar, bio
@@ -43,6 +48,8 @@ ARTISTS = {  # name: followers, popularity, genres, followed, similar, bio
     "Saltglass": (35610, 49, ["Soul", "R&B"], False, ["Osmo Quarter"], "Saltglass is an invented soul trio."),
     "Kettle Moon Union": (27150, 46, ["Indie", "Rock"], False, ["Tin Comet Parade"], "Kettle Moon Union is an invented indie band."),
     "Juniper Radio": (12890, 38, ["Indie", "Pop"], False, ["Nila Varrow"], "Juniper Radio is an invented one-person pop project."),
+    "Three Functions": (0, 0, ["Electronic", "Ambient"], False, ["Low Orbit Choir", "Harbour Static"],
+                        "Three Functions is an invented trio with a real sound. Each member is a function in backend/demo_sound.py, and each has recorded one track."),
 }
 
 ALBUMS = {  # name: artist, date, kind, saved, tracks with their moods
@@ -73,6 +80,7 @@ ALBUMS = {  # name: artist, date, kind, saved, tracks with their moods
         ("Boil Over", "rock"), ("Moon Dues", "club"), ("Whistle First", "rock")]),
     "Soft Reception": ("Juniper Radio", "2025-01-17", "single", False, [
         ("Soft Reception", "warm"), ("Dial Tone Garden", "warm"), ("Between Stations", "calm")]),
+    "Made of Numbers": ("Three Functions", "2027-01-02", "single", True, [(song, "recorded") for song in RECORDED]),
 }
 
 EARLIER = {  # artist: older releases that only the genre chart uses: name, date, number of songs, genres
@@ -106,22 +114,22 @@ SHOWS = {
 }
 SAVED_EPISODES = ["What a Room Remembers", "The Lost Album of 1974", "The Drummer Who Was a Clock"]
 
-VERSES = {  # song: verse, topics
-    "Kitchen Light": ("You left the kitchen light on\nso the dark would have a door\nI count the cups at midnight\nstill one cup more", "home, absence, waiting"),
-    "Paper Weather": ("Paper boats and paper weather\nfolded in a paper sea\nif it rains we go together\nif it's dry, just wait for me", "childhood, loyalty, change"),
-    "Every Quiet Mile": ("Every quiet mile has a radio\nplaying something no one sent\nI hum along with the road signs\nand forget where the evening went", "travel, solitude, calm"),
-    "Marigold Street": ("Marigold Street has one good tree\nand it leans to hear the news\nwe sat below it, you and me\ntrading secrets, trading shoes", "friendship, youth, place"),
-    "Neon Umbrella": ("Neon umbrella, open wide\nall the colours fall outside\nstay with me till the signal's green\nbrightest rain I've ever seen", "city, night, desire"),
-    "Exact Change": ("Exact change, no receipt\ndancing on the back row seat\ndriver knows the song by now\ntakes the corner, takes a bow", "movement, joy, city"),
-    "Window Seat": ("Window seat, your sleeping face\nflickers past from place to place\nI could tell you, I could wait\nnext stop always comes too late", "love, hesitation, travel"),
-    "Upright": ("Stand up straight like the upright, four strings, no lies\nrent on the first of the month and it still climbs\nI put the city in the low end, let it hum\nthey hear the thunder and they ask me where it's from", "pride, money, music"),
-    "Concrete Orchard": ("Planted a word in a car park, watched it grow\nlemons on the lamp posts, high-rise, low\nmy mother keeps the seeds in a biscuit tin\nsays let the concrete know we're moving in", "roots, city, growth"),
-    "Elevator Etiquette": ("Press for the ninth floor, look at your feet\neverybody famous till the doors meet\nsmall talk, tall building, same old air\ntook me ten years just to take the stairs", "ambition, society, patience"),
-    "Plum Tax": ("One for the pocket and two for the state\nplums on the pavement, we're running it late\nsweet things cost more when you buy them alone\nshare what you carry, carry it home", "money, sharing, community"),
-    "Lawnmower Heart": ("I've got a lawnmower heart, pull twice to start\nit coughs and it swears and it tears me apart\nyou've got a garden, I've got the noise\nlet's ruin a Sunday, let's make it a choice", "love, chaos, energy"),
-    "Two-Stroke Romance": ("Two-stroke romance, smoke and a grin\nhelmet for two and it won't let us in\nfull tank of nothing, a map made of rust\nin loud things and short roads and you I trust", "freedom, trust, youth"),
-    "Ignition Waltz": ("One two three, turn the key\nengine says no, then engine says maybe\nthe whole town claps when the headlights show\none two three, here we go", "beginning, hope, community"),
-    "Signal Found": ("Hello again, small blinking star\nwe kept your number, here you are\ntell us the dark was only wide\ntell us you're warm on the other side", "distance, reunion, hope"),
+VERSES = {  # song: verse, topics in English and in Ukrainian
+    "Kitchen Light": ("You left the kitchen light on\nso the dark would have a door\nI count the cups at midnight\nstill one cup more", "home, absence, waiting", "дім, відсутність, чекання"),
+    "Paper Weather": ("Paper boats and paper weather\nfolded in a paper sea\nif it rains we go together\nif it's dry, just wait for me", "childhood, loyalty, change", "дитинство, вірність, зміни"),
+    "Every Quiet Mile": ("Every quiet mile has a radio\nplaying something no one sent\nI hum along with the road signs\nand forget where the evening went", "travel, solitude, calm", "дорога, самотність, спокій"),
+    "Marigold Street": ("Marigold Street has one good tree\nand it leans to hear the news\nwe sat below it, you and me\ntrading secrets, trading shoes", "friendship, youth, place", "дружба, юність, місце"),
+    "Neon Umbrella": ("Neon umbrella, open wide\nall the colours fall outside\nstay with me till the signal's green\nbrightest rain I've ever seen", "city, night, desire", "місто, ніч, бажання"),
+    "Exact Change": ("Exact change, no receipt\ndancing on the back row seat\ndriver knows the song by now\ntakes the corner, takes a bow", "movement, joy, city", "рух, радість, місто"),
+    "Window Seat": ("Window seat, your sleeping face\nflickers past from place to place\nI could tell you, I could wait\nnext stop always comes too late", "love, hesitation, travel", "кохання, вагання, дорога"),
+    "Upright": ("Stand up straight like the upright, four strings, no lies\nrent on the first of the month and it still climbs\nI put the city in the low end, let it hum\nthey hear the thunder and they ask me where it's from", "pride, money, music", "гордість, гроші, музика"),
+    "Concrete Orchard": ("Planted a word in a car park, watched it grow\nlemons on the lamp posts, high-rise, low\nmy mother keeps the seeds in a biscuit tin\nsays let the concrete know we're moving in", "roots, city, growth", "коріння, місто, зростання"),
+    "Elevator Etiquette": ("Press for the ninth floor, look at your feet\neverybody famous till the doors meet\nsmall talk, tall building, same old air\ntook me ten years just to take the stairs", "ambition, society, patience", "амбіції, суспільство, терпіння"),
+    "Plum Tax": ("One for the pocket and two for the state\nplums on the pavement, we're running it late\nsweet things cost more when you buy them alone\nshare what you carry, carry it home", "money, sharing, community", "гроші, щедрість, спільнота"),
+    "Lawnmower Heart": ("I've got a lawnmower heart, pull twice to start\nit coughs and it swears and it tears me apart\nyou've got a garden, I've got the noise\nlet's ruin a Sunday, let's make it a choice", "love, chaos, energy", "кохання, хаос, енергія"),
+    "Two-Stroke Romance": ("Two-stroke romance, smoke and a grin\nhelmet for two and it won't let us in\nfull tank of nothing, a map made of rust\nin loud things and short roads and you I trust", "freedom, trust, youth", "свобода, довіра, юність"),
+    "Ignition Waltz": ("One two three, turn the key\nengine says no, then engine says maybe\nthe whole town claps when the headlights show\none two three, here we go", "beginning, hope, community", "початок, надія, спільнота"),
+    "Signal Found": ("Hello again, small blinking star\nwe kept your number, here you are\ntell us the dark was only wide\ntell us you're warm on the other side", "distance, reunion, hope", "відстань, зустріч, надія"),
 }
 
 
@@ -171,6 +179,8 @@ def track(song, full=True):
     seed = zlib.crc32(song.encode())
     body = {"id": ref(song), "name": song, "type": "track", "duration_ms": 130000 + seed % 150000,
             "artists": [artist(ALBUMS[ALBUM_OF[song]][0])], "external_urls": {"spotify": None}}
+    if song in RECORDED:
+        body |= {"recording": RECORDED[song]["file"], "duration_ms": 60000}
     return body | {"album": album(ALBUM_OF[song]), "popularity": 30 + seed % 50} if full else body
 
 
@@ -200,10 +210,12 @@ def releases(name):
 
 
 def features(track_id):
-    """41 invented audio numbers for a song: nine as ReccoBeats gives them, the rest as librosa does."""
+    """41 audio numbers for a song: nine as ReccoBeats gives them, the rest as librosa does. Invented, if the song has no recording."""
     song = SONG_BY_ID.get(track_id)
     if not song:
         return None
+    if song in RECORDED:
+        return np.array(RECORDED[song]["numbers"])
     noise = np.random.RandomState(zlib.crc32(song.encode()))
     base = MOODS[MOOD_OF[song]]
     high = np.array(base) + noise.normal(0, 1, 9) * SPREAD
@@ -219,7 +231,8 @@ def lastfm(query):
     if query["method"] == "artist.getinfo":
         return {"artist": {"bio": {"content": ARTISTS[name][5]}}} if name in ARTISTS else {}
     if query["method"] == "track.getsimilar":
-        likely = [s for n in ARTISTS[name][4] for title, (author, *_, songs) in ALBUMS.items() if author == n for s, _ in songs]
+        # the real Last.fm goes by what people listen to. Here it is the mood too: the demo shows the numbers of both songs side by side
+        likely = [s for n in ARTISTS[name][4] for author, *_, songs in ALBUMS.values() if author == n for s, mood in songs if mood == MOOD_OF[song]]
         return {"similartracks": {"track": [{"name": s, "artist": {"name": ALBUMS[ALBUM_OF[s]][0]}} for s in likely[:int(query["limit"])]]}}
     if query["method"] == "track.gettoptags":
         old = next((tags for title, _, _, tags in EARLIER.get(name, []) if song.startswith(title)), None)
@@ -227,12 +240,13 @@ def lastfm(query):
 
 
 def search(query):
-    words = query["q"].lower()
-    found = lambda names: [n for n in names if words in n.lower() or n.lower() in words]
-    songs = [s for s in MOOD_OF if s.lower() in words or words in f"{s} {ALBUMS[ALBUM_OF[s]][0]}".lower()]
-    items = {"artist": lambda: [artist(n) for n in found(ARTISTS)],
-             "album": lambda: [album(n) for n in ALBUMS if words in f"{n} {ALBUMS[n][0]}".lower()],
-             "track": lambda: [track(s) for s in sorted(songs, key=lambda s: not words.startswith(s.lower()))]}[query["type"]]()
+    plain = lambda text: " ".join(re.sub(r"[^\w ]", "", text.lower()).split())
+    words = plain(query["q"])
+    fits = lambda text: all(word in plain(text) for word in words.split())
+    songs = [s for s in MOOD_OF if plain(s) in words or fits(f"{s} {ALBUMS[ALBUM_OF[s]][0]}")]
+    items = {"artist": lambda: [artist(n) for n in ARTISTS if fits(n) or plain(n) in words],
+             "album": lambda: [album(n) for n in ALBUMS if fits(f"{n} {ALBUMS[n][0]}")],
+             "track": lambda: [track(s) for s in sorted(songs, key=lambda s: not words.startswith(plain(s)))]}[query["type"]]()
     return {f"{query['type']}s": {"items": items[:int(query.get("limit", 20))]}}
 
 
@@ -243,7 +257,7 @@ def spotify(path, query):
         "me": lambda: {"display_name": "Demo Listener", "product": "demo", "images": cover("Demo Listener", person=True)},
         "me/tracks": lambda: pages([{"track": track(s)} for s in LIKED]),
         "me/playlists": lambda: pages([playlist(n) for n in PLAYLISTS]),
-        "me/albums": lambda: pages([{"album": album(n)} for n, a in ALBUMS.items() if a[3]]),
+        "me/albums": lambda: pages([{"album": album(n) | {"tracks": pages([track(s, full=False) for s, _ in a[4]])}} for n, a in ALBUMS.items() if a[3]]),
         "me/following": lambda: {"artists": pages([artist(n) for n, a in ARTISTS.items() if a[3]])},
         "me/shows": lambda: pages([{"show": podcast(n)} for n in SHOWS]),
         "me/episodes": lambda: pages([{"episode": episode(n)} for n in SAVED_EPISODES]),
@@ -303,6 +317,7 @@ def answer(url, params=None, json=None, **_):
         song = unquote(parts.path).split("/", 3)[3]
         body = {"lyrics": VERSES[song][0]} if song in VERSES else None
     elif parts.netloc == "api.groq.com":
-        topics = next((t for verse, t in VERSES.values() if verse in json["messages"][0]["content"]), None)
-        body = topics and {"choices": [{"message": {"content": topics}}]}
+        prompt = json["messages"][0]["content"]
+        topics = next((both for verse, *both in VERSES.values() if verse in prompt), None)
+        body = topics and {"choices": [{"message": {"content": topics["in Ukrainian" in prompt]}}]}
     return Reply(body)
